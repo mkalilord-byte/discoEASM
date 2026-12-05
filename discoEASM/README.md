@@ -7,21 +7,24 @@ Progetto discoEASM.
 ```
 discoEASM/
 ├── frontend/    # Applicazione frontend (UI)
-├── backend/     # Applicazione backend (API / logica di business)
+├── backend/     # API backend (Python + FastAPI)
 ├── database/    # Script e risorse per il database (migrazioni, seed)
+├── k8s/         # Manifest Kubernetes (Kustomize)
 └── README.md
 ```
 
 ## Componenti
 
 - **frontend/**: interfaccia utente dell'applicazione.
-- **backend/**: servizi e API che espongono la logica applicativa.
+- **backend/**: API e logica applicativa in Python/FastAPI (healthcheck su `GET /health`).
 - **database/**: migrazioni, seed e documentazione relativa allo schema dati.
+- **k8s/**: manifest Kubernetes (base + overlay dev/prod) per il deploy.
 
 ## Avvio
 
-Le istruzioni di avvio per ciascun componente sono disponibili nei rispettivi README:
+Le istruzioni per ciascun componente sono nei rispettivi README:
 
 - [frontend/README.md](frontend/README.md)
 - [backend/README.md](backend/README.md)
 - [database/README.md](database/README.md)
+- [k8s/README.md](k8s/README.md)
