@@ -322,6 +322,38 @@
       }).join('<div class="h-3"></div>');
     }
 
+    function tlsVulnerabilities(tls) {
+      if (!Array.isArray(tls)) return [];
+      return tls.flatMap(item => (Array.isArray(item.vulnerabilities) ? item.vulnerabilities : []).map(v => ({...v, host:item.host, port:item.port})));
+    }
+
+    function severityKind(severity) {
+      const value = String(severity || '').trim().toLowerCase();
+      if (value === 'critica' || value === 'alta') return 'bad';
+      if (value === 'media') return 'warn';
+      return 'info';
+    }
+
+    function renderVulnDetails(tls) {
+      const items = tlsVulnerabilities(tls);
+      if (!items.length) return '<div class="text-slate-400 text-sm">Nessun dato vulnerabilità TLS.</div>';
+      const rows = items.map(v => `<tr class="border-b border-slate-800/80 last:border-0">
+        <td class="py-2 pr-3 text-xs text-slate-200">${esc(v.name || '-')}</td>
+        <td class="py-2 pr-3 mono text-xs text-slate-300 whitespace-nowrap">${esc(v.cve || '-')}</td>
+        <td class="py-2 pr-3 whitespace-nowrap">${badge(v.severity || '-', severityKind(v.severity))}</td>
+        <td class="py-2 pr-3 whitespace-nowrap">${v.vulnerable ? badge('VULNERABILE', 'bad') : badge('SICURO', 'ok')}</td>
+        <td class="py-2 text-xs text-slate-400">${esc(v.description || '-')}</td>
+      </tr>`).join('');
+      return `<div class="w-full overflow-auto">
+        <table class="w-full text-xs">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr><th class="py-2 pr-3 text-left font-medium">Vulnerabilità</th><th class="py-2 pr-3 text-left font-medium">CVE</th><th class="py-2 pr-3 text-left font-medium">Severità</th><th class="py-2 pr-3 text-left font-medium">Stato</th><th class="py-2 text-left font-medium">Descrizione</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+    }
+
     function toggleResultDetails(id) {
       expandedResultId = expandedResultId === id ? null : id;
       loadResults();
@@ -356,6 +388,8 @@
         const statusKind = r.status === 'completed' ? 'ok' : (r.status === 'running' ? 'warn' : (r.status === 'failed' ? 'bad' : 'info'));
         const open = expandedResultId === r.id;
         const activeTab = resultTabs[r.id] || 'tls';
+        const vulnCount = tlsVulnerabilities(r.tls_info).filter(v => v.vulnerable).length;
+        const vulnBadge = `<span class="ml-2 inline-flex min-w-[1.25rem] items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] border ${vulnCount ? 'bg-rose-900/70 text-rose-200 border-rose-700' : 'bg-slate-800 text-slate-300 border-slate-700'}">${vulnCount}</span>`;
         const tabBtn = (tab, label) => {
           const active = activeTab === tab;
           return `<button type="button" onclick="switchResultTab(${r.id}, '${tab}')" data-tab-btn data-tab="${tab}" class="px-4 py-2 text-sm font-medium border-b-2 transition ${active ? 'border-cyan-400 text-cyan-300' : 'border-transparent text-slate-400 hover:text-slate-200'}">${label}</button>`;
@@ -367,12 +401,16 @@
                 <div class="flex w-full items-center gap-1 border-b border-slate-800 mb-4">
                   ${tabBtn('tls', 'TLS / Cipher / Certificati')}
                   ${tabBtn('http', 'Header HTTP')}
+                  ${tabBtn('vuln', `Vulnerabilità TLS ${vulnBadge}`)}
                 </div>
                 <div class="w-full ${activeTab === 'tls' ? '' : 'hidden'}" data-tab-panel="tls">
                   ${renderTlsDetails(r.tls_info, s)}
                 </div>
                 <div class="w-full ${activeTab === 'http' ? '' : 'hidden'}" data-tab-panel="http">
                   ${renderHttpDetails(r.http_headers)}
+                </div>
+                <div class="w-full ${activeTab === 'vuln' ? '' : 'hidden'}" data-tab-panel="vuln">
+                  ${renderVulnDetails(r.tls_info)}
                 </div>
               </div>
             </td>
