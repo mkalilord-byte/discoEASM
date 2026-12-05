@@ -51,7 +51,7 @@
           <h2 class="font-semibold">Target</h2>
           <button id="reset-btn" class="text-xs text-slate-400 hover:text-slate-200 hidden" onclick="resetForm()">Annulla modifica</button>
         </div>
-        <form id="target-form" class="space-y-3 mb-5">
+        <form id="target-form" class="space-y-3">
           <input type="hidden" id="target-id">
           <div>
             <label class="block text-xs text-slate-400 mb-1">URL / Host / Subnet</label>
@@ -64,12 +64,29 @@
           <button type="submit" class="w-full rounded-lg bg-cyan-600 hover:bg-cyan-500 transition px-3 py-2 text-sm font-medium" id="save-btn">Salva target</button>
         </form>
 
-        <div class="border-t border-slate-800 pt-4">
+        <div class="border-t border-slate-800 pt-4 mt-5">
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-sm text-slate-300">Lista target</h3>
+            <h3 class="text-sm text-slate-300">Gestione target</h3>
             <span id="targets-count" class="text-xs text-slate-500"></span>
           </div>
-          <div id="targets-list" class="space-y-2 max-h-[420px] overflow-auto pr-1"></div>
+          <div class="relative">
+            <button id="target-picker-btn" type="button" onclick="toggleTargetPicker()" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-left flex items-center justify-between gap-2 hover:bg-slate-900">
+              <span id="selected-target-label" class="truncate mono text-slate-300">Seleziona target...</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <div id="target-picker" class="hidden absolute z-20 mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 shadow-xl">
+              <div class="p-2 border-b border-slate-800">
+                <input id="target-search" type="text" placeholder="Cerca target..." class="w-full rounded-md bg-slate-900 border border-slate-700 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 mono" oninput="renderTargetOptions()">
+              </div>
+              <div id="target-options" class="max-h-56 overflow-auto p-1"></div>
+            </div>
+          </div>
+          <div id="selected-target-meta" class="text-xs text-slate-500 mt-2 min-h-[1rem]"></div>
+          <div class="grid grid-cols-3 gap-2 mt-3">
+            <button onclick="scanSelectedTarget()" class="px-2 py-2 rounded bg-emerald-700/80 hover:bg-emerald-600 text-xs disabled:opacity-40 disabled:cursor-not-allowed" id="btn-scan-selected">Avvia Scan</button>
+            <button onclick="editSelectedTarget()" class="px-2 py-2 rounded bg-slate-700 hover:bg-slate-600 text-xs disabled:opacity-40 disabled:cursor-not-allowed" id="btn-edit-selected">Modifica</button>
+            <button onclick="deleteSelectedTarget()" class="px-2 py-2 rounded bg-rose-900/70 hover:bg-rose-800 text-xs disabled:opacity-40 disabled:cursor-not-allowed" id="btn-delete-selected">Elimina</button>
+          </div>
         </div>
       </section>
 
@@ -103,6 +120,9 @@
   <script>
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const fmtDate = (s) => s ? new Date(s).toLocaleString('it-IT') : '-';
+    let allTargets = [];
+    let selectedTargetId = null;
+    let expandedResultId = null;
 
     async function api(url, opts={}) {
       const r = await fetch(url, {headers:{'Content-Type':'application/json'}, ...opts});
@@ -124,24 +144,52 @@
     async function loadTargets() {
       const targets = await api('/api/targets');
       if (!targets) return;
+      allTargets = targets;
+      if (selectedTargetId && !allTargets.find(t => t.id === selectedTargetId)) selectedTargetId = null;
       document.getElementById('targets-count').textContent = targets.length + ' elementi';
-      const box = document.getElementById('targets-list');
-      if (!targets.length) { box.innerHTML = '<div class="text-sm text-slate-500">Nessun target.</div>'; return; }
-      box.innerHTML = targets.map(t => `
-        <div class="border border-slate-800 rounded-lg p-3 bg-slate-950/40">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-sm font-medium truncate mono">${esc(t.address)}</div>
-              <div class="text-xs text-slate-400 mono mt-1">porte: ${esc(t.ports)}</div>
-            </div>
+      renderTargetOptions();
+      syncSelectedTargetUI();
+    }
+
+    function toggleTargetPicker(force) {
+      const el = document.getElementById('target-picker');
+      const show = typeof force === 'boolean' ? force : el.classList.contains('hidden');
+      el.classList.toggle('hidden', !show);
+      if (show) document.getElementById('target-search').focus();
+    }
+
+    function renderTargetOptions() {
+      const q = (document.getElementById('target-search').value || '').trim().toLowerCase();
+      const box = document.getElementById('target-options');
+      const filtered = allTargets.filter(t => `${t.address} ${t.ports} ${t.id}`.toLowerCase().includes(q));
+      if (!filtered.length) { box.innerHTML = '<div class="px-3 py-2 text-sm text-slate-500">Nessun target.</div>'; return; }
+      box.innerHTML = filtered.map(t => `
+        <button type="button" onclick="selectTarget(${t.id})" class="w-full text-left px-3 py-2 rounded hover:bg-slate-800 ${selectedTargetId===t.id ? 'bg-slate-800/80' : ''}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="mono text-sm text-slate-200 truncate">${esc(t.address)}</span>
             <span class="text-[10px] text-slate-500">#${t.id}</span>
           </div>
-          <div class="flex gap-2 mt-3">
-            <button onclick="startScan(${t.id})" class="px-2 py-1.5 rounded bg-emerald-700/80 hover:bg-emerald-600 text-xs">Avvia Scan</button>
-            <button onclick='editTarget(${JSON.stringify(t)})' class="px-2 py-1.5 rounded bg-slate-700 hover:bg-slate-600 text-xs">Modifica</button>
-            <button onclick="deleteTarget(${t.id})" class="px-2 py-1.5 rounded bg-rose-900/70 hover:bg-rose-800 text-xs">Elimina</button>
-          </div>
-        </div>`).join('');
+          <div class="text-xs text-slate-400 mono mt-0.5">porte: ${esc(t.ports)}</div>
+        </button>`).join('');
+    }
+
+    function selectTarget(id) {
+      selectedTargetId = id;
+      syncSelectedTargetUI();
+      renderTargetOptions();
+      toggleTargetPicker(false);
+    }
+
+    function getSelectedTarget() {
+      return allTargets.find(t => t.id === selectedTargetId) || null;
+    }
+
+    function syncSelectedTargetUI() {
+      const t = getSelectedTarget();
+      document.getElementById('selected-target-label').textContent = t ? t.address : 'Seleziona target...';
+      document.getElementById('selected-target-meta').textContent = t ? `#${t.id} · porte: ${t.ports}` : '';
+      const disabled = !t;
+      ['btn-scan-selected','btn-edit-selected','btn-delete-selected'].forEach(id => document.getElementById(id).disabled = disabled);
     }
 
     function badge(text, kind) {
@@ -150,36 +198,53 @@
     }
 
     function renderTlsDetails(tls) {
-      if (!Array.isArray(tls) || !tls.length) return '<div class="text-slate-400 text-xs">Nessun dato TLS.</div>';
+      if (!Array.isArray(tls) || !tls.length) return '<div class="text-slate-400 text-sm">Nessun dato TLS.</div>';
       return tls.map(item => {
         const protos = (item.protocols || []).map(p => {
           const weak = ['TLSv1.0','TLSv1.1'].includes(p.version);
-          return `<li class="flex items-center justify-between gap-3 py-1 border-b border-slate-800/80 last:border-0">
-            <span class="mono">${esc(p.version)}</span>
-            <span class="text-slate-400 mono text-xs">${esc(p.cipher_suite || '-')} ${p.bit_strength ? '('+esc(p.bit_strength)+' bit)' : ''}</span>
-            ${weak ? badge('debole','warn') : badge('ok','ok')}
-          </li>`;
-        }).join('') || '<li class="text-slate-500">Nessun protocollo supportato</li>';
+          return `<tr class="border-b border-slate-800/80 last:border-0">
+            <td class="py-2 pr-3 mono text-xs">${esc(p.version)}</td>
+            <td class="py-2 pr-3 mono text-xs text-slate-300 break-all">${esc(p.cipher_suite || '-')}</td>
+            <td class="py-2 pr-3 text-xs text-slate-400">${p.bit_strength ? esc(p.bit_strength)+' bit' : '-'}</td>
+            <td class="py-2">${weak ? badge('debole','warn') : badge('ok','ok')}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="4" class="py-2 text-slate-500 text-xs">Nessun protocollo supportato</td></tr>';
         const cert = item.certificate || {};
-        const certInfo = cert.available ? `
-          <div class="text-xs text-slate-300 space-y-1 mt-2">
-            <div><span class="text-slate-500">Subject:</span> <span class="mono">${esc(cert.subject_text || '-')}</span></div>
-            <div><span class="text-slate-500">Issuer:</span> <span class="mono">${esc(cert.issuer_text || '-')}</span></div>
-            <div><span class="text-slate-500">Scadenza:</span> ${esc(cert.not_after || '-')} ${cert.expired ? badge('scaduto','bad') : (typeof cert.expires_in_days==='number' && cert.expires_in_days <= 30 ? badge('in scadenza','warn') : badge('valido','ok'))}</div>
-          </div>` : '<div class="text-xs text-slate-500 mt-2">Certificato non disponibile.</div>';
-        return `<div class="border border-slate-800 rounded-lg p-3 bg-slate-950/40 mb-2">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="font-medium mono text-xs">${esc(item.host)}:${esc(item.port)}</div>
-            <div class="flex gap-2">${item.tls ? badge('TLS attivo','ok') : badge('no TLS','info')} ${item.open ? badge('porta aperta','ok') : badge('chiusa','info')}</div>
+        return `<div class="border border-slate-800 rounded-lg p-4 bg-slate-950/40">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="font-medium mono text-sm">${esc(item.host)}:${esc(item.port)}</div>
+            <div class="flex flex-wrap gap-2">${item.tls ? badge('TLS attivo','ok') : badge('no TLS','info')} ${item.open ? badge('porta aperta','ok') : badge('chiusa','info')}</div>
           </div>
-          <ul class="text-xs">${protos}</ul>
-          ${certInfo}
+          <div class="overflow-auto">
+            <table class="w-full text-xs min-w-[420px]">
+              <thead class="text-slate-400 border-b border-slate-800">
+                <tr><th class="py-2 pr-3 text-left font-medium">Protocollo</th><th class="py-2 pr-3 text-left font-medium">Cipher suite</th><th class="py-2 pr-3 text-left font-medium">Bit</th><th class="py-2 text-left font-medium">Stato</th></tr>
+              </thead>
+              <tbody>${protos}</tbody>
+            </table>
+          </div>
+          <div class="grid md:grid-cols-2 gap-3 mt-4 text-xs text-slate-300">
+            <div class="bg-slate-900/60 border border-slate-800 rounded-lg p-3">
+              <div class="text-slate-500 mb-1">Subject</div>
+              <div class="mono break-all">${esc(cert.subject_text || '-')}</div>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 rounded-lg p-3">
+              <div class="text-slate-500 mb-1">Issuer</div>
+              <div class="mono break-all">${esc(cert.issuer_text || '-')}</div>
+            </div>
+            <div class="bg-slate-900/60 border border-slate-800 rounded-lg p-3 md:col-span-2 flex flex-wrap items-center gap-2">
+              <span class="text-slate-500">Scadenza:</span>
+              <span class="mono">${esc(cert.not_after || '-')}</span>
+              ${cert.available ? (cert.expired ? badge('scaduto','bad') : (typeof cert.expires_in_days==='number' && cert.expires_in_days <= 30 ? badge('in scadenza','warn') : badge('valido','ok'))) : badge('non disponibile','info')}
+              ${typeof cert.expires_in_days === 'number' ? `<span class="text-slate-500">(${cert.expires_in_days} giorni)</span>` : ''}
+            </div>
+          </div>
         </div>`;
-      }).join('');
+      }).join('<div class="h-3"></div>');
     }
 
     function renderHttpDetails(http) {
-      if (!Array.isArray(http) || !http.length) return '<div class="text-slate-400 text-xs">Nessun dato HTTP.</div>';
+      if (!Array.isArray(http) || !http.length) return '<div class="text-slate-400 text-sm">Nessun dato HTTP.</div>';
       return http.map(item => {
         const headers = item.headers || {};
         const rows = Object.keys(headers).map(name => {
@@ -187,20 +252,32 @@
           const present = !!h.present;
           const req = name !== 'Server';
           return `<tr class="border-b border-slate-800/80 last:border-0">
-            <td class="py-1 pr-2 mono text-xs">${esc(name)}</td>
-            <td class="py-1 pr-2">${present ? badge('presente','ok') : (req ? badge('mancante','bad') : badge('n/d','info'))}</td>
-            <td class="py-1 mono text-xs text-slate-400 break-all">${esc(h.value || '-')}</td>
+            <td class="py-2 pr-3 mono text-xs">${esc(name)}</td>
+            <td class="py-2 pr-3">${present ? badge('presente','ok') : (req ? badge('mancante','bad') : badge('n/d','info'))}</td>
+            <td class="py-2 mono text-xs text-slate-400 break-all">${esc(h.value || '-')}</td>
           </tr>`;
         }).join('');
-        return `<div class="border border-slate-800 rounded-lg p-3 bg-slate-950/40 mb-2">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="font-medium mono text-xs">${esc(item.host)}:${esc(item.port)}</div>
-            <div class="flex gap-2">${item.reachable ? badge('HTTP '+(item.status_code ?? ''),'ok') : badge('non raggiungibile','info')} ${item.server ? badge(item.server,'info') : ''}</div>
+        return `<div class="border border-slate-800 rounded-lg p-4 bg-slate-950/40">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="font-medium mono text-sm">${esc(item.host)}:${esc(item.port)}</div>
+            <div class="flex flex-wrap gap-2">${item.reachable ? badge('HTTP '+(item.status_code ?? ''),'ok') : badge('non raggiungibile','info')} ${item.server ? badge(item.server,'info') : ''}</div>
           </div>
-          <div class="text-xs text-slate-400 mb-2 mono break-all">${esc(item.final_url || item.url || '-')}</div>
-          <table class="w-full text-xs"><tbody>${rows || '<tr><td class="text-slate-500 py-1">Nessun header</td></tr>'}</tbody></table>
+          <div class="text-xs text-slate-400 mb-3 mono break-all">${esc(item.final_url || item.url || '-')}</div>
+          <div class="overflow-auto">
+            <table class="w-full text-xs min-w-[420px]">
+              <thead class="text-slate-400 border-b border-slate-800">
+                <tr><th class="py-2 pr-3 text-left font-medium">Header</th><th class="py-2 pr-3 text-left font-medium">Stato</th><th class="py-2 text-left font-medium">Valore</th></tr>
+              </thead>
+              <tbody>${rows || '<tr><td colspan="3" class="text-slate-500 py-2">Nessun header</td></tr>'}</tbody>
+            </table>
+          </div>
         </div>`;
-      }).join('');
+      }).join('<div class="h-3"></div>');
+    }
+
+    function toggleResultDetails(id) {
+      expandedResultId = expandedResultId === id ? null : id;
+      loadResults();
     }
 
     async function loadResults() {
@@ -213,7 +290,23 @@
         const weak = Number(s.weak_protocols_found || 0);
         const miss = Number(s.missing_headers_total || 0);
         const statusKind = r.status === 'completed' ? 'ok' : (r.status === 'running' ? 'warn' : (r.status === 'failed' ? 'bad' : 'info'));
-        return `<tr class="border-b border-slate-800/80">
+        const open = expandedResultId === r.id;
+        const detailRow = open ? `
+          <tr class="border-b border-slate-800 bg-slate-950/50">
+            <td colspan="6" class="p-4">
+              <div class="grid xl:grid-cols-2 gap-4">
+                <div class="min-w-0">
+                  <div class="text-xs uppercase tracking-wide text-slate-400 mb-2">TLS / Cipher / Certificati</div>
+                  ${renderTlsDetails(r.tls_info)}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs uppercase tracking-wide text-slate-400 mb-2">Header HTTP</div>
+                  ${renderHttpDetails(r.http_headers)}
+                </div>
+              </div>
+            </td>
+          </tr>` : '';
+        return `<tr class="border-b border-slate-800/80 ${open ? 'bg-slate-900/40' : ''}">
           <td class="py-3 pr-3">
             <div class="font-medium">${esc(r.target_address || '#'+r.target_id)}</div>
             <div class="text-xs text-slate-500">scan #${r.id}</div>
@@ -223,21 +316,9 @@
           <td class="py-3 pr-3">${miss > 0 ? badge(miss + ' mancanti', 'bad') : badge('ok', 'ok')}</td>
           <td class="py-3 pr-3 text-slate-400 text-xs whitespace-nowrap">${fmtDate(r.scanned_at)}</td>
           <td class="py-3">
-            <details>
-              <summary class="inline-flex items-center px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">Mostra</summary>
-              <div class="mt-3 space-y-3 min-w-[320px] md:min-w-[520px]">
-                <div>
-                  <div class="text-xs uppercase tracking-wide text-slate-400 mb-2">TLS / Cipher / Certificati</div>
-                  ${renderTlsDetails(r.tls_info)}
-                </div>
-                <div>
-                  <div class="text-xs uppercase tracking-wide text-slate-400 mb-2">Header HTTP</div>
-                  ${renderHttpDetails(r.http_headers)}
-                </div>
-              </div>
-            </details>
+            <button onclick="toggleResultDetails(${r.id})" class="inline-flex items-center px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">${open ? 'Nascondi' : 'Mostra'}</button>
           </td>
-        </tr>`;
+        </tr>${detailRow}`;
       }).join('');
     }
 
@@ -274,11 +355,20 @@
     }
     async function deleteTarget(id) {
       if (!confirm('Eliminare il target?')) return;
-      try { await api('/api/targets/' + id, {method:'DELETE'}); await refreshAll(); } catch(err){ alert(err.message); }
+      try { await api('/api/targets/' + id, {method:'DELETE'}); if (selectedTargetId === id) selectedTargetId = null; await refreshAll(); } catch(err){ alert(err.message); }
     }
     async function startScan(id) {
       try { await api('/api/scan/' + id, {method:'POST'}); await refreshAll(); setTimeout(refreshAll, 2500); setTimeout(refreshAll, 8000); } catch(err){ alert(err.message); }
     }
+    function scanSelectedTarget() { const t = getSelectedTarget(); if (t) startScan(t.id); }
+    function editSelectedTarget() { const t = getSelectedTarget(); if (t) editTarget(t); }
+    function deleteSelectedTarget() { const t = getSelectedTarget(); if (t) deleteTarget(t.id); }
+
+    document.addEventListener('click', (e) => {
+      const picker = document.getElementById('target-picker');
+      const btn = document.getElementById('target-picker-btn');
+      if (!picker.classList.contains('hidden') && !picker.contains(e.target) && !btn.contains(e.target)) toggleTargetPicker(false);
+    });
 
     refreshAll();
     setInterval(refreshAll, 15000);

@@ -17,7 +17,7 @@ spec:
       containers:
         - name: discoasm
           image: discoasm:latest
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Never
           ports:
             - containerPort: 8000
           livenessProbe:
@@ -40,10 +40,11 @@ metadata:
   labels:
     app: discoasm
 spec:
-  type: ClusterIP
+  type: NodePort
   selector:
     app: discoasm
   ports:
     - name: http
       port: 8000
       targetPort: 8000
+      nodePort: 30080
