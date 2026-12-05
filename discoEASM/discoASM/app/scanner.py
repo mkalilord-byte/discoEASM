@@ -261,6 +261,174 @@ def _enumerate_ciphers(host, port, version, candidates, timeout):
     return list(supported.values())
 
 
+def check_tls_vulnerabilities(protocols, ciphers, host, port):
+    protocol_records = []
+    for item in protocols or []:
+        if isinstance(item, dict):
+            if item.get("supported", True):
+                protocol_records.append(item)
+        else:
+            protocol_records.append({"version": str(item), "ciphers": []})
+
+    versions = {str(record.get("version")) for record in protocol_records}
+    cipher_items = []
+    seen = set()
+    for record in protocol_records:
+        version = str(record.get("version")) if record.get("version") else None
+        for cipher in record.get("ciphers") or []:
+            name = cipher.get("name") if isinstance(cipher, dict) else str(cipher)
+            if not name:
+                continue
+            key = (name.upper(), version)
+            if key in seen:
+                continue
+            seen.add(key)
+            cipher_items.append(
+                {
+                    "name": name.upper(),
+                    "version": version,
+                    "bit_strength": cipher.get("bit_strength") if isinstance(cipher, dict) else None,
+                }
+            )
+    for cipher in ciphers or []:
+        if isinstance(cipher, dict):
+            name = cipher.get("name")
+            version = cipher.get("protocol") or cipher.get("version")
+            bits = cipher.get("bit_strength")
+        else:
+            name = str(cipher)
+            version = None
+            bits = None
+        if not name:
+            continue
+        key = (name.upper(), str(version) if version else None)
+        if key in seen:
+            continue
+        seen.add(key)
+        cipher_items.append(
+            {
+                "name": name.upper(),
+                "version": str(version) if version else None,
+                "bit_strength": bits,
+            }
+        )
+
+    cbc_ciphers = [item for item in cipher_items if "CBC" in item["name"]]
+    des_ciphers = [
+        item
+        for item in cipher_items
+        if "3DES" in item["name"] or "DES" in item["name"]
+    ]
+    rc4_ciphers = [item for item in cipher_items if "RC4" in item["name"]]
+    export_ciphers = [
+        item
+        for item in cipher_items
+        if any(token in item["name"] for token in ("EXP", "NULL", "ANON"))
+        or (isinstance(item["bit_strength"], int) and 0 < item["bit_strength"] < 1024)
+    ]
+    static_rsa_ciphers = []
+    for item in cipher_items:
+        name = item["name"]
+        if name.startswith("TLS_RSA_"):
+            static_rsa_ciphers.append(item)
+            continue
+        if name.startswith("TLS_"):
+            continue
+        if "ECDHE" in name or "DHE" in name or "ADH" in name or "AECDH" in name:
+            continue
+        if name.startswith(("AES", "DES", "3DES", "RC4", "CAMELLIA", "IDEA", "SEED")):
+            static_rsa_ciphers.append(item)
+
+    poodle = "SSLv3" in versions or (
+        "TLSv1.0" in versions and bool(cbc_ciphers)
+    )
+    beast = "TLSv1.0" in versions and bool(cbc_ciphers)
+    sweet32 = bool(des_ciphers)
+    lucky13 = any(
+        item["version"] in ("TLSv1.1", "TLSv1.2") for item in cbc_ciphers
+    )
+    rc4 = bool(rc4_ciphers)
+    logjam = bool(export_ciphers)
+    robot = bool(static_rsa_ciphers)
+
+    downgrade = any(version in ("TLSv1.0", "TLSv1.1") for version in versions)
+    if not downgrade and host and port:
+        for version in OBSOLETE_TLS_VERSIONS:
+            version_value = _tls_version_values().get(version)
+            if version_value is None:
+                continue
+            context = _tls_context(version_value, version_value)
+            try:
+                with socket.create_connection((host, port), timeout=2.0) as raw:
+                    raw.settimeout(2.0)
+                    with context.wrap_socket(raw, server_hostname=host):
+                        downgrade = True
+                        break
+            except (OSError, ValueError, ssl.SSLError):
+                continue
+    if "TLSv1.0" in versions or "TLSv1.1" in versions:
+        downgrade = True
+
+    return [
+        {
+            "name": "POODLE",
+            "cve": "CVE-2014-3566",
+            "severity": "Alta",
+            "vulnerable": poodle,
+            "description": "SSLv3 o TLS 1.0 con cipher CBC attivi consentono attacchi di padding oracle.",
+        },
+        {
+            "name": "BEAST",
+            "cve": "CVE-2011-3389",
+            "severity": "Media",
+            "vulnerable": beast,
+            "description": "TLS 1.0 con cipher CBC supporta attacchi di tipo chosen-plaintext.",
+        },
+        {
+            "name": "SWEET32",
+            "cve": "CVE-2016-2183",
+            "severity": "Media",
+            "vulnerable": sweet32,
+            "description": "Cipher a blocco 64-bit (3DES/DES) attive consentono attacchi di collisione.",
+        },
+        {
+            "name": "LUCKY13",
+            "cve": "CVE-2013-0169",
+            "severity": "Media",
+            "vulnerable": lucky13,
+            "description": "Cipher CBC abilitate su TLS 1.1/1.2 espongono a timing attack.",
+        },
+        {
+            "name": "RC4 / Bar Mitzvah",
+            "cve": "CVE-2015-2808",
+            "severity": "Alta",
+            "vulnerable": rc4,
+            "description": "Cipher RC4 supportate presentano debolezze crittografiche note.",
+        },
+        {
+            "name": "Logjam / Export Ciphers",
+            "cve": "CVE-2015-4000",
+            "severity": "Critica",
+            "vulnerable": logjam,
+            "description": "Cipher EXP/NULL/ANON o DH inferiore a 1024 bit consentono downgrade della crittografia.",
+        },
+        {
+            "name": "ROBOT / RSA Key Exchange",
+            "cve": "CVE-2017-13099",
+            "severity": "Media",
+            "vulnerable": robot,
+            "description": "Cipher statiche TLS_RSA_ senza PFS possono essere esposte ad attacchi ROBOT.",
+        },
+        {
+            "name": "TLS Downgrade (Missing TLS_FALLBACK_SCSV)",
+            "cve": "CVE-2014-3566",
+            "severity": "Media",
+            "vulnerable": downgrade,
+            "description": "Il server accetta protocolli deprecati (TLS 1.0/1.1) o downgrade di versione.",
+        },
+    ]
+
+
 def _port_open(host, port, timeout):
     try:
         with socket.create_connection((host, port), timeout=timeout):
@@ -438,6 +606,11 @@ def scan_tls(host, port, timeout=5.0):
         "Male": sum(1 for item in all_ciphers if item["rating"] == "Male"),
     }
     result["tls"] = bool(supported)
+    result["vulnerabilities"] = (
+        check_tls_vulnerabilities(supported, all_ciphers, host, port)
+        if supported
+        else []
+    )
 
     if supported:
         selected = supported[-1]
@@ -537,6 +710,8 @@ def _grade_assessment(findings):
     certificates = []
     missing_headers = Counter()
     tls_found = False
+    vulnerabilities = []
+    seen_vulnerabilities = set()
 
     for finding in findings:
         tls_result = finding.get("tls") or {}
@@ -544,6 +719,13 @@ def _grade_assessment(findings):
 
         if tls_result.get("tls"):
             tls_found = True
+        for vulnerability in tls_result.get("vulnerabilities") or []:
+            if not vulnerability.get("vulnerable"):
+                continue
+            name = vulnerability.get("name")
+            if name and name not in seen_vulnerabilities:
+                seen_vulnerabilities.add(name)
+                vulnerabilities.append(vulnerability)
         for record in tls_result.get("protocols") or []:
             if not record.get("supported"):
                 continue
@@ -594,6 +776,17 @@ def _grade_assessment(findings):
     if not cipher_ratings:
         score -= 8
         reasons.append("Enumerazione delle cipher non disponibile")
+
+    if vulnerabilities:
+        severity_penalty = {"Critica": 20, "Alta": 15, "Media": 8, "Bassa": 4}
+        penalty = sum(
+            severity_penalty.get(item.get("severity"), 5) for item in vulnerabilities
+        )
+        score -= min(50, penalty)
+        reasons.append(
+            "Vulnerabilità TLS note: "
+            + ", ".join(sorted(str(item.get("name")) for item in vulnerabilities))
+        )
 
     expired = [item for item in certificates if item.get("expired")]
     expiring = [

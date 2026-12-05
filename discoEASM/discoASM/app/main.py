@@ -184,6 +184,35 @@ def _build_scan_pdf(scan):
     )
     pdf.ln(5)
 
+    vulnerability_rows = []
+    seen_vulnerabilities = set()
+    for tls_result in scan.get("tls_info") or []:
+        for vulnerability in tls_result.get("vulnerabilities") or []:
+            name = vulnerability.get("name") or "-"
+            if name in seen_vulnerabilities:
+                continue
+            seen_vulnerabilities.add(name)
+            vulnerability_rows.append(
+                [
+                    name,
+                    vulnerability.get("cve") or "-",
+                    vulnerability.get("severity") or "-",
+                    "VULNERABILE" if vulnerability.get("vulnerable") else "SICURO",
+                ]
+            )
+    if not vulnerability_rows:
+        vulnerability_rows = [["-", "-", "-", "Nessun dato"]]
+
+    pdf.set_font("Helvetica", "B", 12)
+    pdf.cell(0, 7, "Vulnerabilità TLS Note", new_x="LMARGIN", new_y="NEXT")
+    _pdf_table(
+        pdf,
+        ("Nome", "CVE", "Severità", "Stato"),
+        vulnerability_rows,
+        (70, 45, 30, 45),
+    )
+    pdf.ln(5)
+
     certificate = None
     for tls_result in scan.get("tls_info") or []:
         candidate = tls_result.get("certificate") or {}
