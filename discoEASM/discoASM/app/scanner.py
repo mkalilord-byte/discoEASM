@@ -31,6 +31,20 @@ REQUIRED_SECURITY_HEADERS = tuple(
 TLS_VERSIONS = ("TLSv1.0", "TLSv1.1", "TLSv1.2", "TLSv1.3")
 OBSOLETE_TLS_VERSIONS = ("TLSv1.0", "TLSv1.1")
 HTTPS_PORTS = (443, 8443, 9443)
+TLS13_CIPHERS = (
+    "TLS_AES_256_GCM_SHA384",
+    "TLS_CHACHA20_POLY1305_SHA256",
+    "TLS_AES_128_GCM_SHA256",
+    "TLS_AES_128_CCM_SHA256",
+    "TLS_AES_128_CCM_8_SHA256",
+)
+CIPHER_ENUM_TIMEOUT = 1.5
+CRITICAL_SECURITY_HEADERS = (
+    "Strict-Transport-Security",
+    "Content-Security-Policy",
+    "X-Frame-Options",
+    "X-Content-Type-Options",
+)
 
 
 def _target_value(target, name, default=None):
@@ -134,6 +148,117 @@ def _tls_context(minimum, maximum):
     except ssl.SSLError:
         pass
     return context
+
+
+def _cipher_rating(cipher_name, bit_strength=None, version=None):
+    name = (cipher_name or "").upper()
+    if not name:
+        return "Male"
+    if isinstance(bit_strength, int) and bit_strength < 128:
+        return "Male"
+    if version == "TLSv1.3" or name.startswith("TLS_"):
+        if any(token in name for token in ("GCM", "CHACHA20", "POLY1305", "CCM")):
+            return "Buono"
+        return "Neutro"
+    if any(
+        token in name
+        for token in (
+            "NULL",
+            "EXPORT",
+            "RC4",
+            "RC2",
+            "DES",
+            "MD5",
+            "ANON",
+            "ADH",
+            "IDEA",
+            "SEED",
+        )
+    ):
+        return "Male"
+    if "CBC" in name:
+        return "Male"
+    if name.endswith("-SHA") or name.endswith("_SHA") or "SHA1" in name:
+        return "Male"
+    pfs = "ECDHE" in name or "DHE" in name
+    aead = any(token in name for token in ("GCM", "CHACHA20", "POLY1305", "CCM"))
+    if pfs and aead:
+        return "Buono"
+    if aead:
+        return "Neutro"
+    return "Male"
+
+
+def _cipher_candidates():
+    candidates = []
+    try:
+        context = ssl.create_default_context()
+        for item in context.get_ciphers():
+            name = item.get("name")
+            if name and name not in candidates:
+                candidates.append(name)
+    except (ssl.SSLError, ValueError):
+        pass
+    for name in TLS13_CIPHERS:
+        if name not in candidates:
+            candidates.append(name)
+    return candidates
+
+
+def _enumerate_ciphers(host, port, version, candidates, timeout):
+    version_value = _tls_version_values().get(version)
+    if version_value is None:
+        return []
+
+    if version == "TLSv1.3":
+        context = _tls_context(version_value, version_value)
+        try:
+            with socket.create_connection((host, port), timeout=timeout) as raw:
+                raw.settimeout(timeout)
+                with context.wrap_socket(raw, server_hostname=host) as tls:
+                    cipher = tls.cipher() or (None, None, None)
+                    if cipher[0]:
+                        return [
+                            {
+                                "name": cipher[0],
+                                "rating": _cipher_rating(
+                                    cipher[0], cipher[2], version
+                                ),
+                                "bit_strength": cipher[2],
+                                "protocol": version,
+                            }
+                        ]
+        except (OSError, ValueError, ssl.SSLError):
+            return []
+        return []
+
+    supported = {}
+    for cipher_name in candidates:
+        if cipher_name.startswith("TLS_"):
+            continue
+        context = _tls_context(version_value, version_value)
+        try:
+            context.set_ciphers(cipher_name)
+        except (ssl.SSLError, ValueError):
+            try:
+                context.set_ciphers(f"{cipher_name}:@SECLEVEL=0")
+            except (ssl.SSLError, ValueError):
+                continue
+        try:
+            with socket.create_connection((host, port), timeout=timeout) as raw:
+                raw.settimeout(timeout)
+                with context.wrap_socket(raw, server_hostname=host) as tls:
+                    cipher = tls.cipher() or (None, None, None)
+                    negotiated = cipher[0] or cipher_name
+                    supported[negotiated] = {
+                        "name": negotiated,
+                        "rating": _cipher_rating(negotiated, cipher[2], version),
+                        "bit_strength": cipher[2],
+                        "protocol": version,
+                    }
+        except (OSError, ValueError, ssl.SSLError):
+            continue
+    return list(supported.values())
 
 
 def _port_open(host, port, timeout):
@@ -288,6 +413,17 @@ def scan_tls(host, port, timeout=5.0):
         if record.get("supported"):
             supported.append(record)
 
+    candidates = _cipher_candidates()
+    cipher_timeout = min(CIPHER_ENUM_TIMEOUT, timeout) if timeout else CIPHER_ENUM_TIMEOUT
+    all_ciphers = []
+    for record in supported:
+        ciphers = _enumerate_ciphers(
+            host, port, record["version"], candidates, cipher_timeout
+        )
+        record["ciphers"] = ciphers
+        record["cipher_suites"] = [item["name"] for item in ciphers]
+        all_ciphers.extend(ciphers)
+
     result["protocols"] = supported
     result["supported_protocols"] = [record["version"] for record in supported]
     result["obsolete_protocols"] = [
@@ -295,6 +431,12 @@ def scan_tls(host, port, timeout=5.0):
         for record in supported
         if record["version"] in OBSOLETE_TLS_VERSIONS
     ]
+    result["cipher_suites"] = all_ciphers
+    result["cipher_counts"] = {
+        "Buono": sum(1 for item in all_ciphers if item["rating"] == "Buono"),
+        "Neutro": sum(1 for item in all_ciphers if item["rating"] == "Neutro"),
+        "Male": sum(1 for item in all_ciphers if item["rating"] == "Male"),
+    }
     result["tls"] = bool(supported)
 
     if supported:
@@ -387,6 +529,115 @@ def scan_http(host, port, tls_supported=False, timeout=5.0):
     return result
 
 
+def _grade_assessment(findings):
+    reasons = []
+    score = 100.0
+    protocols = set()
+    cipher_ratings = {}
+    certificates = []
+    missing_headers = Counter()
+    tls_found = False
+
+    for finding in findings:
+        tls_result = finding.get("tls") or {}
+        http_result = finding.get("http") or {}
+
+        if tls_result.get("tls"):
+            tls_found = True
+        for record in tls_result.get("protocols") or []:
+            if not record.get("supported"):
+                continue
+            protocols.add(record.get("version"))
+            for cipher in record.get("ciphers") or []:
+                name = cipher.get("name")
+                if name:
+                    cipher_ratings[name] = cipher.get("rating") or _cipher_rating(
+                        name, cipher.get("bit_strength"), record.get("version")
+                    )
+
+        certificate = tls_result.get("certificate") or {}
+        if certificate.get("available"):
+            certificates.append(certificate)
+
+        if http_result.get("reachable"):
+            for header in http_result.get("missing_security_headers") or []:
+                missing_headers[header] += 1
+
+    if not tls_found:
+        return {
+            "grade": "Z",
+            "score": 0,
+            "grade_reasons": ["Nessun servizio TLS rilevato"],
+        }
+
+    if not any(version in protocols for version in ("TLSv1.2", "TLSv1.3")):
+        score -= 30
+        reasons.append("Nessun protocollo TLS 1.2/1.3 supportato")
+
+    obsolete = sorted(protocols.intersection(OBSOLETE_TLS_VERSIONS))
+    if obsolete:
+        score -= 25
+        reasons.append("Protocolli obsoleti accettati: " + ", ".join(obsolete))
+
+    bad_ciphers = sorted(
+        name for name, rating in cipher_ratings.items() if rating == "Male"
+    )
+    neutral_ciphers = sorted(
+        name for name, rating in cipher_ratings.items() if rating == "Neutro"
+    )
+    if bad_ciphers:
+        score -= min(32, 8 * len(bad_ciphers))
+        reasons.append(f"{len(bad_ciphers)} cipher non sicure supportate")
+    if neutral_ciphers:
+        score -= min(10, 2 * len(neutral_ciphers))
+        reasons.append(f"{len(neutral_ciphers)} cipher senza PFS o con rating neutro")
+    if not cipher_ratings:
+        score -= 8
+        reasons.append("Enumerazione delle cipher non disponibile")
+
+    expired = [item for item in certificates if item.get("expired")]
+    expiring = [
+        item
+        for item in certificates
+        if not item.get("expired")
+        and isinstance(item.get("expires_in_days"), (int, float))
+        and item["expires_in_days"] <= 30
+    ]
+    if expired:
+        score -= 40
+        reasons.append("Certificato scaduto")
+    elif expiring:
+        score -= 10
+        reasons.append("Certificato in scadenza entro 30 giorni")
+    if not certificates:
+        score -= 15
+        reasons.append("Certificato non disponibile")
+
+    critical_missing = sum(
+        count
+        for header, count in missing_headers.items()
+        if header in CRITICAL_SECURITY_HEADERS
+    )
+    other_missing = sum(
+        count
+        for header, count in missing_headers.items()
+        if header not in CRITICAL_SECURITY_HEADERS
+    )
+    if critical_missing:
+        score -= min(30, 4 * critical_missing)
+        reasons.append(f"{critical_missing} header di sicurezza critici assenti")
+    if other_missing:
+        score -= min(10, 2 * other_missing)
+        reasons.append(f"{other_missing} header di sicurezza secondari assenti")
+
+    score = int(round(max(0.0, min(100.0, score))))
+    grade_index = min(25, int((100 - score) / 4.0 + 0.5))
+    grade = chr(ord("A") + grade_index)
+    if not reasons:
+        reasons.append("Configurazione TLS, certificato e header conformi alle best practice")
+    return {"grade": grade, "score": score, "grade_reasons": reasons}
+
+
 def _build_summary(hosts, ports, findings):
     open_ports = 0
     tls_services = 0
@@ -395,6 +646,9 @@ def _build_summary(hosts, ports, findings):
     expired_certificates = 0
     certificates_expiring_soon = 0
     missing_header_counts = Counter()
+    cipher_suites = []
+    seen_ciphers = set()
+    protocol_versions = set()
 
     for finding in findings:
         tls_result = finding["tls"]
@@ -416,6 +670,23 @@ def _build_summary(hosts, ports, findings):
                 }
             )
 
+        for record in tls_result.get("protocols") or []:
+            if record.get("supported"):
+                protocol_versions.add(record.get("version"))
+            for cipher in record.get("ciphers") or []:
+                key = (record.get("version"), cipher.get("name"))
+                if key in seen_ciphers:
+                    continue
+                seen_ciphers.add(key)
+                cipher_suites.append(
+                    {
+                        "protocol": record.get("version"),
+                        "name": cipher.get("name"),
+                        "rating": cipher.get("rating"),
+                        "bit_strength": cipher.get("bit_strength"),
+                    }
+                )
+
         for header in http_result.get("missing_security_headers", []):
             missing_header_counts[header] += 1
 
@@ -425,6 +696,9 @@ def _build_summary(hosts, ports, findings):
             expired_certificates += 1
         elif isinstance(expires_in_days, (int, float)) and expires_in_days <= 30:
             certificates_expiring_soon += 1
+
+    assessment = _grade_assessment(findings)
+    rating_counts = Counter(item["rating"] for item in cipher_suites)
 
     return {
         "total_hosts": len(hosts),
@@ -439,6 +713,16 @@ def _build_summary(hosts, ports, findings):
         "missing_headers_counts": dict(missing_header_counts),
         "expired_certificates": expired_certificates,
         "certificates_expiring_soon": certificates_expiring_soon,
+        "protocols_supported": sorted(version for version in protocol_versions if version),
+        "cipher_suites": cipher_suites,
+        "cipher_counts": {
+            "Buono": rating_counts.get("Buono", 0),
+            "Neutro": rating_counts.get("Neutro", 0),
+            "Male": rating_counts.get("Male", 0),
+        },
+        "grade": assessment["grade"],
+        "score": assessment["score"],
+        "grade_reasons": assessment["grade_reasons"],
     }
 
 

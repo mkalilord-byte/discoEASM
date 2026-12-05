@@ -7,3 +7,4 @@ passlib[bcrypt]
 itsdangerous
 httpx
 jinja2
+fpdf2
