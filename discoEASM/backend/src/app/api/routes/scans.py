@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.deps import current_user
@@ -7,6 +7,8 @@ from app.db import get_db
 from app.models import Asset, Scan, User
 from app.scanning.scope import ScanScope, ScopeError
 from app.worker.tasks import run_tls_scan
+from app.reports.pqc import build_pqc_pdf, build_pqc_csv, build_pqc_xlsx
+import re
 router = APIRouter(prefix="/scans", tags=["scans"])
 @router.post("/{asset_id}", status_code=202)
 def start_scan(asset_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
@@ -28,3 +30,41 @@ def get_scan(scan_id: int, db: Session = Depends(get_db), user: User = Depends(c
     scan = db.scalar(select(Scan).where(Scan.id == scan_id, Scan.owner_id == user.id))
     if not scan: raise HTTPException(404, "Scan not found")
     return {"id": scan.id, "asset_id": scan.asset_id, "status": scan.status, "attempts": scan.attempts, "error": scan.error, "result": scan.result, "created_at": scan.created_at, "started_at": scan.started_at, "finished_at": scan.finished_at}
+
+
+def _pqc_report_data(scan_id: int, db: Session, user: User):
+    scan = db.scalar(select(Scan).where(Scan.id == scan_id, Scan.owner_id == user.id))
+    if not scan:
+        raise HTTPException(404, "Scan not found")
+    if scan.status != "completed" or not isinstance(scan.result, dict):
+        raise HTTPException(409, "PQC report is available only after a completed scan")
+    asset = db.scalar(select(Asset).where(Asset.id == scan.asset_id, Asset.owner_id == user.id))
+    if not asset:
+        raise HTTPException(404, "Asset not found")
+    result = scan.result
+    if not result.get("post_quantum") and not result.get("tls13_negotiation"):
+        raise HTTPException(409, "This scan does not contain PQC readiness evidence")
+    target = f"{asset.scheme}://{asset.host}:{asset.port}"
+    safe_host = re.sub(r"[^A-Za-z0-9.-]+", "_", asset.host)[:120] or "asset"
+    return result, target, f"discoeasm-pqc-scan-{scan.id}-{safe_host}"
+
+
+@router.get("/{scan_id}/pqc-report.pdf")
+def download_pqc_pdf(scan_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result, target, filename = _pqc_report_data(scan_id, db, user)
+    content = build_pqc_pdf(result, scan_id, target)
+    return Response(content, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}.pdf"'})
+
+
+@router.get("/{scan_id}/pqc-report.csv")
+def download_pqc_csv(scan_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result, target, filename = _pqc_report_data(scan_id, db, user)
+    content = build_pqc_csv(result, scan_id, target)
+    return Response(content, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{filename}.csv"'})
+
+
+@router.get("/{scan_id}/pqc-report.xlsx")
+def download_pqc_xlsx(scan_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    result, target, filename = _pqc_report_data(scan_id, db, user)
+    content = build_pqc_xlsx(result, scan_id, target)
+    return Response(content, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="{filename}.xlsx"'})
