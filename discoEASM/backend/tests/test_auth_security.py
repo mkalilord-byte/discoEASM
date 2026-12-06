@@ -10,6 +10,8 @@ def test_password_hash_and_verify():
 def test_short_password_rejected():
     with pytest.raises(ValueError): hash_password("short")
 
-def test_jwt_roundtrip():
+def test_jwt_roundtrip(monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "jwt_secret", "test-only-secret-0123456789-abcdefghijk")
     claims = decode_access_token(create_access_token("42", "viewer"))
     assert claims["sub"] == "42" and claims["role"] == "viewer"
