@@ -20,6 +20,7 @@ class UserInput(BaseModel):
     email: str = Field(min_length=3, max_length=320)
     role: str = Field(pattern="^(admin|contributor|viewer)$")
     group_id: int | None = None
+    initial_password: str | None = Field(default=None, min_length=12)
 class IdpInput(BaseModel):
     enabled: bool = False
     issuer_url: HttpUrl
