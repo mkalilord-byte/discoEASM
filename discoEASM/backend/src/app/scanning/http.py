@@ -1,6 +1,8 @@
 """HTTP security-header probe with redirects disabled and pinned DNS destination."""
 from __future__ import annotations
-import ipaddress, socket, ssl
+import ipaddress
+import socket
+import ssl
 from http.client import HTTPResponse
 from app.scanning.scope import resolve_public_addresses
 
