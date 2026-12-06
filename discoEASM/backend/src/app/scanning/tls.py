@@ -52,9 +52,15 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
                         if callable(chain_getter):
                             for cert in chain_getter():
                                 try:
-                                    certificate_chain.append(cert.public_bytes())
-                                except TypeError:
-                                    certificate_chain.append(cert.public_bytes(ssl.Encoding.DER))
+                                    raw_cert = cert.public_bytes()
+                                    if isinstance(raw_cert, str):
+                                        raw_cert = ssl.PEM_cert_to_DER_cert(raw_cert)
+                                    elif raw_cert.startswith(b"-----BEGIN"):
+                                        raw_cert = ssl.PEM_cert_to_DER_cert(raw_cert.decode("ascii"))
+                                    certificate_chain.append(raw_cert)
+                                except (TypeError, ValueError, AttributeError):
+                                    certificate_chain = []
+                                    break
                         if not certificate_chain and certificate:
                             certificate_chain = [certificate]
                     break
