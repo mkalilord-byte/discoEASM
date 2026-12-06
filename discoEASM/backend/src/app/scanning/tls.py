@@ -84,7 +84,9 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
     for old in ("TLSv1.0", "TLSv1.1"):
         if old in supported:
             findings.append({"id": "tls-obsolete-protocol", "title": f"{old} enabled", "severity": "medium", "confidence": "confirmed", "evidence": {"protocol": old}, "description": "The endpoint completed a handshake using a deprecated TLS protocol."})
-    cert_info = {"retrieved": certificate is not None, "trust_validation": "not_performed"}
+    trust = validate_certificate_trust(host, port, addresses, timeout=timeout)
+    findings.extend(_certificate_trust_findings(trust))
+    cert_info = {"retrieved": certificate is not None, "trust_validation": trust.get("status")}
     if certificate_chain:
         try:
             cert_info.update(parse_certificate_chain(certificate_chain))
@@ -101,8 +103,57 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
             cert_info["pem_available"] = bool(ssl.DER_cert_to_PEM_cert(certificate))
         except (ValueError, TypeError):
             cert_info["pem_available"] = False
-    return {"host": host, "port": port, "resolved_addresses": addresses, "protocols": protocols, "supported_protocols": supported, "negotiated": negotiated, "certificate": cert_info, "findings": findings, "probe_errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat(), "limitations": ["A failed protocol handshake is inconclusive and is not reported as proof that the protocol is disabled.", "Cipher-suite enumeration is provided by a separate bounded TLS 1.2 probe.", "The peer chain is reported only when exposed by the Python/OpenSSL runtime; trust validation is not performed by this probe.", "No CVE-level exploitability is inferred from protocol or cipher metadata."]}
+    return {"host": host, "port": port, "resolved_addresses": addresses, "protocols": protocols, "supported_protocols": supported, "negotiated": negotiated, "certificate": cert_info, "certificate_trust": trust, "findings": findings, "probe_errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat(), "limitations": ["A failed protocol handshake is inconclusive and is not reported as proof that the protocol is disabled.", "Cipher-suite enumeration is provided by a separate bounded TLS 1.2 probe.", "The peer chain is reported only when exposed by the Python/OpenSSL runtime; trust validation is performed separately against the scanner OS trust store.", "No CVE-level exploitability is inferred from protocol or cipher metadata."]}
 
+
+def validate_certificate_trust(host: str, port: int, addresses: list[str], timeout: float = 4.0) -> dict:
+    """Validate hostname and certificate chain using the scanner OS trust store."""
+    attempts = []
+    for address in addresses:
+        raw = None
+        try:
+            context = ssl.create_default_context()
+            raw = socket.create_connection((address, port), timeout=timeout)
+            raw.settimeout(timeout)
+            with context.wrap_socket(raw, server_hostname=host) as tls:
+                attempts.append({"address": address, "status": "valid", "protocol": tls.version(), "cipher": (tls.cipher() or (None,))[0]})
+        except ssl.SSLCertVerificationError as exc:
+            attempts.append({"address": address, "status": "invalid", "verify_code": getattr(exc, "verify_code", None), "verify_message": getattr(exc, "verify_message", str(exc))[:500]})
+            if raw is not None:
+                raw.close()
+        except (OSError, ssl.SSLError, ValueError) as exc:
+            attempts.append({"address": address, "status": "inconclusive", "error": type(exc).__name__})
+            if raw is not None:
+                raw.close()
+    statuses = {item["status"] for item in attempts}
+    if "valid" in statuses and "invalid" not in statuses:
+        overall = "valid"
+    elif "invalid" in statuses:
+        overall = "invalid_observed"
+    elif statuses == {"inconclusive"}:
+        overall = "inconclusive"
+    else:
+        overall = "not_tested"
+    return {"status": overall, "trust_store": "scanner_operating_system_default", "hostname_checked": host, "attempts": attempts, "limitations": ["Validation reflects the trust store installed in the scanner container at scan time.", "Different clients, trust stores, TLS interception proxies or load-balancer nodes may produce different results."]}
+
+
+def _certificate_trust_findings(trust: dict) -> list[dict]:
+    findings = []
+    for attempt in trust.get("attempts", []):
+        if attempt.get("status") != "invalid":
+            continue
+        code = attempt.get("verify_code")
+        message = attempt.get("verify_message", "Certificate verification failed")
+        if code == 10:
+            finding_id, title, severity = "tls-certificate-expired-trust", "TLS certificate expired during trust validation", "high"
+        elif code == 9:
+            finding_id, title, severity = "tls-certificate-not-yet-valid-trust", "TLS certificate is not yet valid during trust validation", "medium"
+        elif code == 62:
+            finding_id, title, severity = "tls-certificate-hostname-mismatch", "TLS certificate hostname mismatch", "high"
+        else:
+            finding_id, title, severity = "tls-certificate-chain-untrusted", "TLS certificate chain is not trusted by the scanner", "medium"
+        findings.append({"id": finding_id, "title": title, "severity": severity, "confidence": "confirmed", "evidence": {"address": attempt.get("address"), "verify_code": code, "verify_message": message}, "description": "The scanner's configured system trust store rejected the presented TLS certificate for the requested hostname."})
+    return findings
 
 def scan_authorized_tls(host: str, port: int, timeout: float = 4.0) -> dict:
     """Run a TLS probe only after explicit configured-scope authorization."""
