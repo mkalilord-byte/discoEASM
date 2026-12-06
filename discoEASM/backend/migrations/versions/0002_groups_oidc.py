@@ -13,9 +13,13 @@ def upgrade():
     op.add_column("users",sa.Column("oidc_issuer",sa.String(500),nullable=True))
     op.add_column("users",sa.Column("oidc_subject",sa.String(255),nullable=True))
     op.create_index("ix_users_group_id","users",["group_id"])
-    with op.batch_alter_table("assets") as batch:\n        batch.add_column(sa.Column("group_id",sa.Integer(),nullable=True))\n        batch.create_foreign_key("fk_assets_group_id_groups","groups",["group_id"],["id"],ondelete="SET NULL")
+    with op.batch_alter_table("assets") as batch:
+        batch.add_column(sa.Column("group_id",sa.Integer(),nullable=True))
+        batch.create_foreign_key("fk_assets_group_id_groups","groups",["group_id"],["id"],ondelete="SET NULL")
     op.create_index("ix_assets_group_id","assets",["group_id"])
-    with op.batch_alter_table("scans") as batch:\n        batch.add_column(sa.Column("group_id",sa.Integer(),nullable=True))\n        batch.create_foreign_key("fk_scans_group_id_groups","groups",["group_id"],["id"],ondelete="SET NULL")
+    with op.batch_alter_table("scans") as batch:
+        batch.add_column(sa.Column("group_id",sa.Integer(),nullable=True))
+        batch.create_foreign_key("fk_scans_group_id_groups","groups",["group_id"],["id"],ondelete="SET NULL")
     op.create_index("ix_scans_group_id","scans",["group_id"])
     op.create_table("idp_config",sa.Column("id",sa.Integer(),primary_key=True),sa.Column("enabled",sa.Boolean(),nullable=False,server_default=sa.false()),sa.Column("issuer_url",sa.String(1000),nullable=False,server_default=""),sa.Column("client_id",sa.String(500),nullable=False,server_default=""),sa.Column("client_secret_encrypted",sa.Text(),nullable=False,server_default=""),sa.Column("scopes",sa.String(500),nullable=False,server_default="openid profile email"),sa.Column("auto_provision",sa.Boolean(),nullable=False,server_default=sa.true()),sa.Column("default_role",sa.String(20),nullable=False,server_default="viewer"),sa.Column("default_group_id",sa.Integer(),sa.ForeignKey("groups.id",ondelete="SET NULL"),nullable=True))
     bind=op.get_bind()
