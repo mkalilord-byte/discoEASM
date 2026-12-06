@@ -60,7 +60,9 @@ def oidc_status(db:Session=Depends(get_db)):
 def oidc_start(request:Request,db:Session=Depends(get_db)):
     c=db.scalar(select(IdpConfig).where(IdpConfig.enabled.is_(True)))
     if not c: raise HTTPException(404,"OIDC is not enabled")
-    nonce=secrets.token_urlsafe(24); verifier=secrets.token_urlsafe(48)\n    challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()\n    state=state_signer().dumps({"nonce":nonce,"verifier":verifier})
+    nonce=secrets.token_urlsafe(24); verifier=secrets.token_urlsafe(48)
+    challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    state=state_signer().dumps({"nonce":nonce,"verifier":verifier})
     with httpx.Client(timeout=10) as client: metadata=client.get(c.issuer_url+"/.well-known/openid-configuration").raise_for_status().json()
     callback=str(request.base_url).rstrip("/") + settings.api_prefix + "/auth/oidc/callback"
     query=urlencode({"client_id":c.client_id,"response_type":"code","scope":c.scopes,"redirect_uri":callback,"state":state,"nonce":nonce})
@@ -94,4 +96,6 @@ def oidc_callback(request:Request,code:str,state:str,db:Session=Depends(get_db))
     if not user.is_active: raise HTTPException(403,"Account disabled")
     db.commit()
     app_token=create_access_token(str(user.id),user.role)
-    response=RedirectResponse(settings.frontend_url.rstrip("/") + "/#access_token=" + app_token)\n    response.delete_cookie("oidc_state")\n    return response
+    response=RedirectResponse(settings.frontend_url.rstrip("/") + "/#access_token=" + app_token)
+    response.delete_cookie("oidc_state")
+    return response
