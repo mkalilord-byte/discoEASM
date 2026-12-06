@@ -3,7 +3,7 @@ from __future__ import annotations
 import ipaddress
 import socket
 import ssl
-from http.client import HTTPResponse
+from http.client import HTTPException, HTTPResponse
 from app.scanning.scope import resolve_public_addresses
 
 SECURITY_HEADERS = {"strict-transport-security": "HSTS", "content-security-policy": "CSP", "x-content-type-options": "X-Content-Type-Options", "x-frame-options": "X-Frame-Options", "referrer-policy": "Referrer-Policy", "permissions-policy": "Permissions-Policy"}
@@ -14,7 +14,11 @@ def _probe(address: str, host: str, port: int, timeout: float, verify: bool, met
     server_name = None
     try: ipaddress.ip_address(host)
     except ValueError: server_name = host
-    tls = context.wrap_socket(raw, server_hostname=server_name)
+    try:
+        tls = context.wrap_socket(raw, server_hostname=server_name)
+    except Exception:
+        raw.close()
+        raise
     try:
         request = f"{method} / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: discoEASM/1.0\r\nConnection: close\r\n\r\n".encode("ascii")
         tls.sendall(request); response = HTTPResponse(tls); response.begin()
@@ -35,7 +39,7 @@ def scan_https_headers(host: str, port: int = 443, timeout: float = 4.0, allow_p
                 observation = _probe(address, host, port, timeout, verify=False)
                 if observation["status_code"] in (405, 501): observation = _probe(address, host, port, timeout, verify=False, method="GET")
                 break
-            except (OSError, ssl.SSLError, TimeoutError): continue
+            except (OSError, ssl.SSLError, TimeoutError, HTTPException): continue
         except (OSError, ssl.SSLError, TimeoutError): continue
     if observation is None: return {"host": host, "port": port, "reachable": False, "certificate_trust_error": trust_error, "findings": [], "limitations": ["HTTP response could not be collected."]}
     headers = observation["headers"]; findings = []
@@ -62,8 +66,9 @@ def scan_http_headers(host: str, port: int = 80, timeout: float = 4.0, allow_pri
                 request = f"GET / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: discoEASM/1.0\r\nRange: bytes=0-0\r\nConnection: close\r\n\r\n".encode("ascii")
                 raw.sendall(request); response = HTTPResponse(raw); response.begin()
             observation = {"status_code": response.status, "headers": {k.lower(): v for k, v in response.getheaders()}}
+            raw.close()
             break
-        except (OSError, TimeoutError):
+        except (OSError, TimeoutError, HTTPException):
             if raw: raw.close()
     if observation is None: return {"host": host, "port": port, "reachable": False, "findings": []}
     headers = observation["headers"]; findings = []
