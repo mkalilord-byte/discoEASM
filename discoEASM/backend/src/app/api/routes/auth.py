@@ -60,7 +60,7 @@ def oidc_status(db:Session=Depends(get_db)):
 def oidc_start(request:Request,db:Session=Depends(get_db)):
     c=db.scalar(select(IdpConfig).where(IdpConfig.enabled.is_(True)))
     if not c: raise HTTPException(404,"OIDC is not enabled")
-    nonce=secrets.token_urlsafe(24); state=state_signer().dumps({"nonce":nonce})
+    nonce=secrets.token_urlsafe(24); verifier=secrets.token_urlsafe(48)\n    challenge=base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()\n    state=state_signer().dumps({"nonce":nonce,"verifier":verifier})
     with httpx.Client(timeout=10) as client: metadata=client.get(c.issuer_url+"/.well-known/openid-configuration").raise_for_status().json()
     callback=str(request.base_url).rstrip("/") + settings.api_prefix + "/auth/oidc/callback"
     query=urlencode({"client_id":c.client_id,"response_type":"code","scope":c.scopes,"redirect_uri":callback,"state":state,"nonce":nonce})
@@ -76,11 +76,11 @@ def oidc_callback(request:Request,code:str,state:str,db:Session=Depends(get_db))
         metadata=client.get(c.issuer_url+"/.well-known/openid-configuration").raise_for_status().json()
         secret=fernet().decrypt(c.client_secret_encrypted.encode()).decode()
         callback=str(request.base_url).rstrip("/") + settings.api_prefix + "/auth/oidc/callback"
-        token=client.post(metadata["token_endpoint"],data={"grant_type":"authorization_code","code":code,"redirect_uri":callback,"client_id":c.client_id,"client_secret":secret}).raise_for_status().json().get("id_token")
+        token=client.post(metadata["token_endpoint"],data={"grant_type":"authorization_code","code":code,"redirect_uri":callback,"client_id":c.client_id,"client_secret":secret,"code_verifier":state_data["verifier"]}).raise_for_status().json().get("id_token")
     if not token: raise HTTPException(401,"ID token missing")
     key=PyJWKClient(metadata["jwks_uri"]).get_signing_key_from_jwt(token)
     claims=jwt.decode(token,key.key,algorithms=["RS256","ES256"],audience=c.client_id,issuer=c.issuer_url,options={"require":["exp","iat","sub","iss","aud"]})
-    if claims.get("nonce")!=state_data["nonce"] or claims.get("email_verified") is False: raise HTTPException(401,"OIDC nonce or email verification failed")
+    if claims.get("nonce")!=state_data["nonce"] or claims.get("email_verified") is not True: raise HTTPException(401,"OIDC nonce or email verification failed")
     email=str(claims.get("email","")).lower()
     if not email: raise HTTPException(401,"OIDC email claim missing")
     user=db.scalar(select(User).where(User.oidc_issuer==c.issuer_url,User.oidc_subject==claims["sub"]))
@@ -94,4 +94,4 @@ def oidc_callback(request:Request,code:str,state:str,db:Session=Depends(get_db))
     if not user.is_active: raise HTTPException(403,"Account disabled")
     db.commit()
     app_token=create_access_token(str(user.id),user.role)
-    return RedirectResponse(settings.frontend_url.rstrip("/") + "/#access_token=" + app_token)
+    response=RedirectResponse(settings.frontend_url.rstrip("/") + "/#access_token=" + app_token)\n    response.delete_cookie("oidc_state")\n    return response
