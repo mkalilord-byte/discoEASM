@@ -4,7 +4,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 from app.core.config import settings
 from app.db import Base, get_db
-from app.main import create_app
+from app.main import create_app\nfrom app.models import User
 
 
 def test_registration_login_and_owner_scoped_assets(monkeypatch):
