@@ -1,11 +1,11 @@
-"""Conservative TLS posture checks; no exploit claims from configuration heuristics."""
+"""Conservative TLS posture checks; failed probes are inconclusive, not proof of absence."""
 from __future__ import annotations
 import ipaddress
 import socket
 import ssl
 from datetime import datetime, timezone
 from app.scanning.scope import resolve_public_addresses
-from app.scanning.certificates import parse_certificate_chain
+from app.scanning.certificates import parse_certificate_chain, certificate_security_findings
 
 TLS_VERSIONS = (("TLSv1.0", getattr(ssl.TLSVersion, "TLSv1", None)), ("TLSv1.1", getattr(ssl.TLSVersion, "TLSv1_1", None)), ("TLSv1.2", getattr(ssl.TLSVersion, "TLSv1_2", None)), ("TLSv1.3", getattr(ssl.TLSVersion, "TLSv1_3", None)))
 
@@ -34,9 +34,10 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
     protocols, errors, certificate, certificate_chain, negotiated = [], [], None, [], None
     for label, version in TLS_VERSIONS:
         if version is None:
-            protocols.append({"version": label, "supported": False, "reason": "unsupported_by_scanner_runtime"})
+            protocols.append({"version": label, "supported": None, "status": "not_testable", "reason": "unsupported_by_scanner_runtime"})
             continue
         success = None
+        version_errors = []
         for address in addresses:
             raw = None
             try:
@@ -45,7 +46,7 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
                 tls = _context(version).wrap_socket(raw, server_hostname=None if _is_ip(host) else host)
                 with tls:
                     cipher = tls.cipher() or (None, None, None)
-                    success = {"version": label, "supported": True, "negotiated_version": tls.version(), "cipher": cipher[0], "bits": cipher[2]}
+                    success = {"version": label, "supported": True, "status": "negotiated", "negotiated_version": tls.version(), "cipher": cipher[0], "bits": cipher[2]}
                     if certificate is None:
                         certificate = tls.getpeercert(binary_form=True)
                         chain_getter = getattr(tls, "get_unverified_chain", None)
@@ -65,13 +66,20 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
                             certificate_chain = [certificate]
                     break
             except (OSError, ssl.SSLError, ValueError) as exc:
-                errors.append({"protocol": label, "address": address, "error": type(exc).__name__})
+                error = {"protocol": label, "address": address, "error": type(exc).__name__}
+                errors.append(error)
+                version_errors.append(error)
                 if raw is not None:
                     raw.close()
-        protocols.append(success or {"version": label, "supported": False})
-        if success and (negotiated is None or label in ("TLSv1.2", "TLSv1.3")):
-            negotiated = success
-    supported = [item["version"] for item in protocols if item.get("supported")]
+        if success:
+            protocols.append(success)
+            if negotiated is None or label in ("TLSv1.2", "TLSv1.3"):
+                negotiated = success
+        else:
+            # A failed handshake cannot distinguish disabled protocol from network,
+            # cipher-policy, middlebox, or server-side negotiation failures.
+            protocols.append({"version": label, "supported": None, "status": "inconclusive", "reason": "handshake_failed", "probe_errors": version_errors})
+    supported = [item["version"] for item in protocols if item.get("supported") is True]
     findings = []
     for old in ("TLSv1.0", "TLSv1.1"):
         if old in supported:
@@ -80,6 +88,7 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
     if certificate_chain:
         try:
             cert_info.update(parse_certificate_chain(certificate_chain))
+            findings.extend(certificate_security_findings(cert_info))
             for cert in cert_info.get("certificates", []):
                 if cert.get("expired"):
                     findings.append({"id": "tls-certificate-expired", "title": "TLS certificate expired", "severity": "high", "confidence": "confirmed", "evidence": {"not_after": cert["not_after"], "sha256_fingerprint": cert["sha256_fingerprint"]}, "description": "The presented certificate is past its validity end date."})
@@ -92,7 +101,7 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
             cert_info["pem_available"] = bool(ssl.DER_cert_to_PEM_cert(certificate))
         except (ValueError, TypeError):
             cert_info["pem_available"] = False
-    return {"host": host, "port": port, "resolved_addresses": addresses, "protocols": protocols, "supported_protocols": supported, "negotiated": negotiated, "certificate": cert_info, "findings": findings, "probe_errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat(), "limitations": ["Cipher-suite enumeration is provided by a separate bounded TLS 1.2 probe.", "The peer chain is reported only when exposed by the Python/OpenSSL runtime; trust validation is not performed.", "No CVE-level exploitability is inferred from protocol or cipher metadata."]}
+    return {"host": host, "port": port, "resolved_addresses": addresses, "protocols": protocols, "supported_protocols": supported, "negotiated": negotiated, "certificate": cert_info, "findings": findings, "probe_errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat(), "limitations": ["A failed protocol handshake is inconclusive and is not reported as proof that the protocol is disabled.", "Cipher-suite enumeration is provided by a separate bounded TLS 1.2 probe.", "The peer chain is reported only when exposed by the Python/OpenSSL runtime; trust validation is not performed by this probe.", "No CVE-level exploitability is inferred from protocol or cipher metadata."]}
 
 
 def scan_authorized_tls(host: str, port: int, timeout: float = 4.0) -> dict:
