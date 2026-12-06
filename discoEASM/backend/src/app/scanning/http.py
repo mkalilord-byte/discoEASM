@@ -43,3 +43,30 @@ def scan_https_headers(host: str, port: int = 443, timeout: float = 4.0, allow_p
         if key not in headers:
             findings.append({"id": "http-header-missing-" + key.replace("-", "_"), "title": f"Missing {label} header", "severity": "low", "confidence": "potential" if 300 <= observation["status_code"] < 400 else "confirmed", "evidence": {"header": key, "status_code": observation["status_code"]}, "description": f"The HEAD response did not include {label}."})
     return {"host": host, "port": port, "reachable": True, "status_code": observation["status_code"], "tls_version": observation["tls_version"], "headers": headers, "certificate_trust_error": trust_error, "findings": findings, "redirects_followed": False, "limitations": ["HEAD behavior may differ from GET responses.", "Header presence does not prove correct policy semantics.", "Certificate trust error is not equivalent to certificate metadata retrieval."]}
+
+
+def scan_http_headers(host: str, port: int = 80, timeout: float = 4.0, allow_private_addresses: bool = False) -> dict:
+    """Plain HTTP header probe; redirects are never followed and HSTS is not assessed."""
+    addresses = resolve_public_addresses(host, allow_private_addresses)
+    observation = None
+    for address in addresses:
+        raw = None
+        try:
+            raw = socket.create_connection((address, port), timeout=timeout); raw.settimeout(timeout)
+            request = f"HEAD / HTTP/1.1\\r\\nHost: {host}\\r\\nUser-Agent: discoEASM/1.0\\r\\nConnection: close\\r\\n\\r\\n".encode("ascii")
+            raw.sendall(request); response = HTTPResponse(raw); response.begin()
+            if response.status in (405, 501):
+                raw.close(); raw = socket.create_connection((address, port), timeout=timeout); raw.settimeout(timeout)
+                request = f"GET / HTTP/1.1\\r\\nHost: {host}\\r\\nUser-Agent: discoEASM/1.0\\r\\nRange: bytes=0-0\\r\\nConnection: close\\r\\n\\r\\n".encode("ascii")
+                raw.sendall(request); response = HTTPResponse(raw); response.begin()
+            observation = {"status_code": response.status, "headers": {k.lower(): v for k, v in response.getheaders()}}
+            break
+        except (OSError, TimeoutError):
+            if raw: raw.close()
+    if observation is None: return {"host": host, "port": port, "reachable": False, "findings": []}
+    headers = observation["headers"]; findings = []
+    for key, label in SECURITY_HEADERS.items():
+        if key == "strict-transport-security": continue
+        if key not in headers:
+            findings.append({"id": "http-header-missing-" + key.replace("-", "_"), "title": f"Missing {label} header", "severity": "low", "confidence": "potential" if 300 <= observation["status_code"] < 400 else "confirmed", "evidence": {"header": key, "status_code": observation["status_code"]}, "description": f"The HTTP response did not include {label}."})
+    return {"host": host, "port": port, "reachable": True, "status_code": observation["status_code"], "headers": headers, "findings": findings, "redirects_followed": False, "limitations": ["HSTS is meaningful only over HTTPS.", "HEAD behavior may differ from GET responses.", "Header presence does not prove correct policy semantics."]}
