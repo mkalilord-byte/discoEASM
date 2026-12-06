@@ -67,6 +67,8 @@ def resolve_public_addresses(host: str, allow_private_addresses: bool = False) -
         raise ScopeError("Target did not resolve to an address")
     if not allow_private_addresses:
         for raw in addresses:
-            if not ipaddress.ip_address(raw).is_global:
+            address = ipaddress.ip_address(raw)
+            private_lab_address = (allow_private_addresses and address.is_private and not address.is_loopback and not address.is_link_local and not address.is_multicast and not address.is_reserved and not address.is_unspecified)
+            if not address.is_global and not private_lab_address:
                 raise ScopeError("Target resolves to a non-public, reserved, or special-use address")
     return addresses
