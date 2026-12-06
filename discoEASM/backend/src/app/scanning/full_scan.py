@@ -14,8 +14,17 @@ def scan_authorized_security(host: str, port: int = 443, scheme: str = "https") 
         tls = scan_tls_posture(target, port, timeout=2.0, allow_private_addresses=settings.allow_private_scan_targets)
         ciphers = enumerate_tls12_ciphers(target, port, timeout=0.5, allow_private_addresses=settings.allow_private_scan_targets, max_candidates=40)
         http = scan_https_headers(target, port, timeout=2.0, allow_private_addresses=settings.allow_private_scan_targets)
-        pq_probe = probe_pq_key_exchange(target, port, timeout=5.0, allow_private_addresses=settings.allow_private_scan_targets)
-        tls13_negotiation = probe_tls13_negotiation(target, port, timeout=4.0, allow_private_addresses=settings.allow_private_scan_targets)
+        tls13_negotiation = probe_tls13_negotiation(target, port, timeout=2.0, allow_private_addresses=settings.allow_private_scan_targets)
+        pq_groups = tls13_negotiation.get("key_exchange", {}).get("pq_hybrid_groups", [])
+        group_results = tls13_negotiation.get("key_exchange", {}).get("results", [])
+        pq_probe = {
+            "status": "hybrid_group_supported" if pq_groups else (
+                "not_testable" if group_results and all(item.get("status") == "not_testable" for item in group_results)
+                else "inconclusive"
+            ),
+            "supported_groups": pq_groups,
+            "tested_groups": group_results,
+        }
         pq_readiness = assess_pq_readiness(tls, pq_probe)
         pq_readiness["tls13_negotiation"] = tls13_negotiation
         pq_readiness["negotiated_pqc_summary"] = tls13_negotiation.get("post_quantum_summary", {})
