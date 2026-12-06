@@ -14,6 +14,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip && \
 
 COPY --chown=app:app src/ ./src/
 COPY --chown=app:app migrations/ ./migrations/
+COPY --chown=app:app scripts/ ./scripts/
 COPY --chown=app:app alembic.ini ./alembic.ini
 
 ENV PYTHONPATH=/app/src
