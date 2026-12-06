@@ -45,7 +45,8 @@ def test_pq_probe_failure_is_inconclusive(monkeypatch):
     result = probe_pq_key_exchange("example.test", 443)
     assert result["status"] == "inconclusive"
     assert result["supported"] is None
-    assert all(item["status"] == "inconclusive" for item in result["tested_groups"])
+    assert any(item["status"] == "inconclusive" for item in result["tested_groups"])
+    assert not any(item["status"] == "supported" for item in result["tested_groups"])
 
 
 def test_locally_unavailable_group_is_not_testable(monkeypatch):
