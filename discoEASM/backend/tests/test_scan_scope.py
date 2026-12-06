@@ -27,3 +27,11 @@ def test_cidr_allowlist():
 def test_from_csv_accepts_cidr_entries():
     scope = ScanScope.from_csv("192.0.2.0/24", allow_private_addresses=True)
     assert scope.authorize("192.0.2.12") == "192.0.2.12"
+
+
+def test_special_use_addresses_remain_blocked_in_private_mode(monkeypatch):
+    import socket
+    from app.scanning.scope import resolve_public_addresses, ScopeError
+    monkeypatch.setattr(socket, "getaddrinfo", lambda *args, **kwargs: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 0))])
+    with pytest.raises(ScopeError):
+        resolve_public_addresses("localhost", allow_private_addresses=True)
