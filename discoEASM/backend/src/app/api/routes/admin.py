@@ -8,7 +8,7 @@ import hashlib
 from app.api.deps import current_user
 from app.core.config import settings
 from app.db import get_db
-from app.models import User, Group, IdpConfig
+from app.models import User, Group, IdpConfig\nfrom app.core.security import hash_password
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 class RoleUpdate(BaseModel):
@@ -51,7 +51,7 @@ def create_user(data: UserInput, db: Session = Depends(get_db), actor: User = De
     if gid is None or not db.get(Group, gid): raise HTTPException(422, "A valid group is required")
     email=data.email.strip().lower()
     if db.scalar(select(User).where(User.email == email)): raise HTTPException(409, "User already exists")
-    user=User(email=email,password_hash="",role=data.role,group_id=gid,is_active=True)
+    oidc_enabled = db.scalar(select(IdpConfig).where(IdpConfig.enabled.is_(True))) is not None\n    if not oidc_enabled and not data.initial_password: raise HTTPException(422,"Set an initial password of at least 12 characters when OIDC is disabled")\n    password_hash = hash_password(data.initial_password) if data.initial_password else ""\n    user=User(email=email,password_hash=password_hash,role=data.role,group_id=gid,is_active=True)
     db.add(user); db.commit(); db.refresh(user)
     return {"id":user.id,"email":user.email,"role":user.role,"group_id":user.group_id}
 
