@@ -1,0 +1,69 @@
+"""Conservative TLS posture checks; no exploit claims from configuration heuristics."""
+from __future__ import annotations
+import ipaddress
+import socket
+import ssl
+from datetime import datetime, timezone
+from app.scanning.scope import resolve_public_addresses
+
+TLS_VERSIONS = (("TLSv1.0", getattr(ssl.TLSVersion, "TLSv1", None)), ("TLSv1.1", getattr(ssl.TLSVersion, "TLSv1_1", None)), ("TLSv1.2", getattr(ssl.TLSVersion, "TLSv1_2", None)), ("TLSv1.3", getattr(ssl.TLSVersion, "TLSv1_3", None)))
+
+def _context(version: ssl.TLSVersion) -> ssl.SSLContext:
+    # Verification is disabled only for capability probing. Trust validation is separate.
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    context.minimum_version = version
+    context.maximum_version = version
+    return context
+
+def _is_ip(host: str) -> bool:
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_addresses: bool = False) -> dict:
+    if not 1 <= port <= 65535:
+        raise ValueError("Port must be between 1 and 65535")
+    if not 0.2 <= timeout <= 15:
+        raise ValueError("Timeout must be between 0.2 and 15 seconds")
+    addresses = resolve_public_addresses(host, allow_private_addresses)
+    protocols, errors, certificate, negotiated = [], [], None, None
+    for label, version in TLS_VERSIONS:
+        if version is None:
+            protocols.append({"version": label, "supported": False, "reason": "unsupported_by_scanner_runtime"})
+            continue
+        success = None
+        for address in addresses:
+            raw = None
+            try:
+                raw = socket.create_connection((address, port), timeout=timeout)
+                raw.settimeout(timeout)
+                tls = _context(version).wrap_socket(raw, server_hostname=None if _is_ip(host) else host)
+                with tls:
+                    cipher = tls.cipher() or (None, None, None)
+                    success = {"version": label, "supported": True, "negotiated_version": tls.version(), "cipher": cipher[0], "bits": cipher[2]}
+                    if certificate is None:
+                        certificate = tls.getpeercert(binary_form=True)
+                    break
+            except (OSError, ssl.SSLError, ValueError) as exc:
+                errors.append({"protocol": label, "address": address, "error": type(exc).__name__})
+                if raw is not None:
+                    raw.close()
+        protocols.append(success or {"version": label, "supported": False})
+        if success and (negotiated is None or label in ("TLSv1.2", "TLSv1.3")):
+            negotiated = success
+    supported = [item["version"] for item in protocols if item.get("supported")]
+    findings = []
+    for old in ("TLSv1.0", "TLSv1.1"):
+        if old in supported:
+            findings.append({"id": "tls-obsolete-protocol", "title": f"{old} enabled", "severity": "medium", "confidence": "confirmed", "evidence": {"protocol": old}, "description": "The endpoint completed a handshake using a deprecated TLS protocol."})
+    cert_info = {"retrieved": certificate is not None, "trust_validation": "not_performed"}
+    if certificate:
+        try:
+            cert_info["pem_available"] = bool(ssl.DER_cert_to_PEM_cert(certificate))
+        except (ValueError, TypeError):
+            cert_info["pem_available"] = False
+    return {"host": host, "port": port, "resolved_addresses": addresses, "protocols": protocols, "supported_protocols": supported, "negotiated": negotiated, "certificate": cert_info, "findings": findings, "probe_errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat(), "limitations": ["Cipher-suite enumeration is not performed.", "Certificate chain and hostname trust validation are not performed.", "No CVE-level exploitability is inferred from protocol or cipher metadata."]}
