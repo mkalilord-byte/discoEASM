@@ -21,3 +21,6 @@ jobs:
           cache-dependency-path: discoEASM/frontend/package.json
       - run: npm install
       - run: npm run build
+      - name: Build frontend image
+        working-directory: discoEASM
+        run: docker build -t discoeasm-frontend:ci ./frontend
