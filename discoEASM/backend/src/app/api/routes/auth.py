@@ -14,7 +14,7 @@ from app.api.deps import current_user
 from app.core.security import create_access_token, hash_password, verify_password
 from app.core.config import settings
 from app.db import get_db
-from app.models import User, IdpConfig
+from app.models import User, IdpConfig, Group
 from app.api.routes.admin import fernet
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -29,7 +29,7 @@ def register(data:RegisterInput,db:Session=Depends(get_db)):
     if db.scalar(select(IdpConfig).where(IdpConfig.enabled.is_(True))): raise HTTPException(403,"Local registration disabled while OIDC is enabled")
     email=str(data.email).lower()
     if db.scalar(select(User).where(User.email==email)): raise HTTPException(409,"Account already exists")
-    try: user=User(email=email,password_hash=hash_password(data.password),role="viewer")
+    group_count=db.query(Group).count()\n    if group_count == 0:\n        group=Group(name="Default"); db.add(group); db.flush(); group_id=group.id\n    elif group_count == 1:\n        group_id=db.scalar(select(Group.id).limit(1))\n    else:\n        raise HTTPException(403,"Self-registration is disabled for multi-group deployments; ask an administrator for an invitation")\n    try: user=User(email=email,password_hash=hash_password(data.password),role="viewer",group_id=group_id)
     except ValueError as exc: raise HTTPException(422,str(exc)) from exc
     db.add(user); db.commit(); db.refresh(user)
     return {"id":user.id,"email":user.email,"role":user.role}
