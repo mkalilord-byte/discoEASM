@@ -23,14 +23,14 @@ def scan_authorized_security(host: str, port: int = 443, scheme: str = "https") 
                 findings.append({"id": "tls-weak-cipher", "title": "Weak TLS cipher accepted: " + cipher["name"], "severity": "high", "confidence": "confirmed", "evidence": cipher, "description": "The endpoint completed a TLS 1.2 handshake while this weak cipher was the only configured cipher."})
             elif any(marker in name for marker in ("3DES", "CBC3", "DES-CBC")):
                 findings.append({"id": "tls-legacy-cipher", "title": "Legacy TLS cipher accepted: " + cipher["name"], "severity": "medium", "confidence": "confirmed", "evidence": cipher, "description": "The endpoint completed a TLS 1.2 handshake using a legacy block cipher."})
-        coverage = {"tls_protocol_negotiation": True, "tls12_cipher_probe": ciphers.get("tested_candidates", 0), "certificate_metadata": tls.get("certificate", {}), "http_security_headers": True, "post_quantum_key_exchange": pq_probe.get("status", "not_tested"), "post_quantum_certificate_inventory": pq_readiness.get("certificate_signatures", {})}
+        coverage = {"tls_protocol_negotiation": True, "tls12_cipher_probe": ciphers.get("tested_candidates", 0), "certificate_metadata": tls.get("certificate", {}), "http_security_headers": True, "post_quantum_key_exchange": pq_readiness.get("key_exchange", {}), "post_quantum_certificate_signatures": pq_readiness.get("certificate_signatures", {}), "post_quantum_certificate_public_keys": pq_readiness.get("certificate_public_keys", {})}
         exploit_checks = tls_check_coverage()
     else:
         tls = {"skipped": True, "reason": "Target scheme is HTTP; no TLS service is assumed on this port."}
         ciphers = {"skipped": True, "reason": "Cipher enumeration requires HTTPS/TLS."}
         http = scan_http_headers(target, port, timeout=2.0, allow_private_addresses=settings.allow_private_scan_targets)
         findings = http.get("findings", [])
-        coverage = {"tls_protocol_negotiation": False, "tls12_cipher_probe": 0, "certificate_metadata": {"retrieved": False}, "http_security_headers": True}
+        coverage = {"tls_protocol_negotiation": False, "tls12_cipher_probe": 0, "certificate_metadata": {"retrieved": False}, "http_security_headers": True, "post_quantum_key_exchange": {"verdict": "not_tested"}, "post_quantum_certificate_signatures": {"verdict": "not_tested"}, "post_quantum_certificate_public_keys": {"verdict": "not_tested"}}
         exploit_checks = []
         pq_probe = {"status": "not_tested", "reason": "plain_http_target"}
         pq_readiness = {"key_exchange": {"verdict": "not_tested"}, "certificate_signatures": {"verdict": "not_tested"}, "findings": []}
