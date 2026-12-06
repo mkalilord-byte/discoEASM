@@ -16,6 +16,7 @@ def run_tls_scan(self, scan_id: int):
         try:
             result = scan_authorized_security(asset.host, asset.port, asset.scheme)
             scan.result = result; scan.status = "completed"
+            db.query(Finding).filter(Finding.scan_id == scan.id).delete(synchronize_session=False)
             for item in result.get("findings", []):
                 db.add(Finding(scan_id=scan.id, finding_key=item["id"], title=item["title"], severity=item["severity"], confidence=item["confidence"], evidence=item.get("evidence", {}), description=item.get("description", "")))
         except Exception as exc:
