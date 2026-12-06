@@ -24,9 +24,9 @@ def test_registration_login_and_owner_scoped_assets(monkeypatch):
     app = create_app()
     app.dependency_overrides[get_db] = override_db
     client = TestClient(app)
-    registered = client.post("/api/auth/register", json={"email": "analyst@example.test", "password": "a-very-long-password-123"})
+    registered = client.post("/api/auth/register", json={"email": "analyst@example.com", "password": "a-very-long-password-123"})
     assert registered.status_code == 201
-    login = client.post("/api/auth/token", data={"username": "analyst@example.test", "password": "a-very-long-password-123"})
+    login = client.post("/api/auth/token", data={"username": "analyst@example.com", "password": "a-very-long-password-123"})
     assert login.status_code == 200
     headers = {"Authorization": "Bearer " + login.json()["access_token"]}
     created = client.post("/api/assets", json={"name": "Lab", "host": "example.com", "port": 443, "scheme": "https"}, headers=headers)
