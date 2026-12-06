@@ -1,53 +1,22 @@
-# Backend
+# discoEASM backend
 
-API di discoEASM basata su **Python** e **FastAPI**.
+FastAPI backend foundation and conservative TLS measurement primitives (Python 3.12+).
 
-## Struttura
-
-```
-backend/
-├── src/
-│   └── app/
-│       ├── api/
-│       │   └── routes/
-│       │       └── health.py   # Endpoint healthcheck
-│       ├── core/
-│       │   └── config.py       # Configurazione (env)
-│       ├── models/             # Modelli dati
-│       └── main.py             # Entrypoint FastAPI
-├── tests/
-│   └── test_health.py
-├── Dockerfile
-├── requirements.txt
-├── requirements-dev.txt
-└── .env.example
-```
-
-## Sviluppo locale
-
-Richiede Python 3.12+.
+## Local development
 
 ```bash
-cd backend
+cd discoEASM/backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+PYTHONPATH=src uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-L'API sarà disponibile su `http://localhost:8000` (healthcheck: `GET /health`, docs: `/docs`).
+Health check: GET /health. Tests: pytest. Lint: ruff check src tests.
 
-## Test
+## Scanner safety
 
-```bash
-cd backend
-PYTHONPATH=src pytest
-```
+The new app.scanning.scope module provides strict host normalization, an explicit allowlist, and DNS address screening. An empty allowlist denies scans. The TLS posture probe in app.scanning.tls tests individual protocol handshakes and records observed protocol support. It deliberately does not infer named CVEs from weak cipher families or protocol versions, and it clearly reports that certificate trust validation and cipher enumeration are not performed.
 
-## Docker
-
-```bash
-docker build -t discoeasm-backend ./backend
-docker run --rm -p 8000:8000 discoeasm-backend
-```
+The scanner is not yet exposed as an unauthenticated API endpoint. Authentication, asset ownership/authorization, durable scan jobs, database persistence, and report workflows must be implemented before enabling user-triggered scans through the API.
