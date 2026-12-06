@@ -14,7 +14,7 @@ See [SECURITY.md](SECURITY.md) for scope and finding-confidence rules and [backe
 
 ## Local stack (development only)
 
-From this directory, copy `backend/.env.example` to `backend/.env`, set a unique `JWT_SECRET`, and start the services with `docker compose up --build`. Before using the API, apply migrations and bootstrap an administrator:
+From this directory, copy `backend/.env.example` to `backend/.env`. Replace `JWT_SECRET` with a unique random value and set `ALLOWED_SCAN_TARGETS` to the authorized test domains. The example database password matches the local-only Compose database. Start the services with `docker compose up --build`. Before using the API, apply migrations and bootstrap an administrator:
 
 ```bash
 docker compose exec backend alembic upgrade head
