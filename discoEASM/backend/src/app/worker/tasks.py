@@ -8,7 +8,7 @@ def run_tls_scan(self, scan_id: int):
     db = SessionLocal()
     try:
         scan = db.get(Scan, scan_id)
-        if not scan: return
+        if not scan or scan.status == "completed": return
         asset = db.get(Asset, scan.asset_id)
         if not asset:
             scan.status = "failed"; scan.error = "Asset not found"; scan.finished_at = datetime.now(timezone.utc); db.commit(); return
