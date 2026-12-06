@@ -31,6 +31,9 @@ spec:
                 name: backend-config
             - secretRef:
                 name: backend-secret
+          volumeMounts:
+            - name: worker-tmp
+              mountPath: /tmp
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -43,3 +46,6 @@ spec:
             limits:
               cpu: "1000m"
               memory: "1Gi"
+      volumes:
+        - name: worker-tmp
+          emptyDir: {}
