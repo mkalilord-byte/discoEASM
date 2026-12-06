@@ -10,7 +10,13 @@ def scan_authorized_security(host: str, port: int = 443, scheme: str = "https") 
     scope = ScanScope.from_csv(settings.allowed_scan_targets, settings.allow_private_scan_targets)
     target = scope.authorize(host)
     tls = scan_tls_posture(target, port, timeout=4.0, allow_private_addresses=settings.allow_private_scan_targets)
-    ciphers = enumerate_tls12_ciphers(target, port, timeout=1.0, allow_private_addresses=settings.allow_private_scan_targets, max_candidates=24)
+    ciphers = enumerate_tls12_ciphers(target, port, timeout=1.0, allow_private_addresses=settings.allow_private_scan_targets, max_candidates=80)
     http = scan_https_headers(target, port, timeout=4.0, allow_private_addresses=settings.allow_private_scan_targets) if scheme == "https" else {"skipped": True, "reason": "HTTP probe currently supports HTTPS only"}
     findings = tls.get("findings", []) + http.get("findings", [])
+    for cipher in ciphers.get("accepted", []):
+        name = cipher["name"].upper()
+        if any(marker in name for marker in ("RC4", "NULL", "EXPORT", "ANON", "ADH-", "AECDH-")):
+            findings.append({"id": "tls-weak-cipher", "title": "Weak TLS cipher accepted: " + cipher["name"], "severity": "high", "confidence": "confirmed", "evidence": cipher, "description": "The endpoint completed a TLS 1.2 handshake while this weak cipher was the only configured cipher."})
+        elif "3DES" in name or "DES-CBC" in name:
+            findings.append({"id": "tls-legacy-cipher", "title": "Legacy TLS cipher accepted: " + cipher["name"], "severity": "medium", "confidence": "confirmed", "evidence": cipher, "description": "The endpoint completed a TLS 1.2 handshake using a legacy block cipher."})
     return {"target": target, "port": port, "scheme": scheme, "tls": tls, "cipher_enumeration": ciphers, "http": http, "findings": findings, "coverage": {"tls_protocol_negotiation": True, "tls12_cipher_probe": ciphers.get("tested_candidates", 0), "certificate_metadata": tls.get("certificate", {}), "http_security_headers": scheme == "https"}, "tls_exploit_checks": tls_check_coverage(), "confidence_policy": "Findings require direct response evidence; heuristic exploitability claims are not emitted."}
