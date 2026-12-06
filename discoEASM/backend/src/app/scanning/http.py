@@ -53,11 +53,11 @@ def scan_http_headers(host: str, port: int = 80, timeout: float = 4.0, allow_pri
         raw = None
         try:
             raw = socket.create_connection((address, port), timeout=timeout); raw.settimeout(timeout)
-            request = f"HEAD / HTTP/1.1\\r\\nHost: {host}\\r\\nUser-Agent: discoEASM/1.0\\r\\nConnection: close\\r\\n\\r\\n".encode("ascii")
+            request = f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: discoEASM/1.0\r\nConnection: close\r\n\r\n".encode("ascii")
             raw.sendall(request); response = HTTPResponse(raw); response.begin()
             if response.status in (405, 501):
                 raw.close(); raw = socket.create_connection((address, port), timeout=timeout); raw.settimeout(timeout)
-                request = f"GET / HTTP/1.1\\r\\nHost: {host}\\r\\nUser-Agent: discoEASM/1.0\\r\\nRange: bytes=0-0\\r\\nConnection: close\\r\\n\\r\\n".encode("ascii")
+                request = f"GET / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: discoEASM/1.0\r\nRange: bytes=0-0\r\nConnection: close\r\n\r\n".encode("ascii")
                 raw.sendall(request); response = HTTPResponse(raw); response.begin()
             observation = {"status_code": response.status, "headers": {k.lower(): v for k, v in response.getheaders()}}
             break
