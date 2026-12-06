@@ -17,14 +17,36 @@ from app.scanning.scope import resolve_public_addresses
 
 # IANA TLS Supported Groups: RFC 10024 final PQ/T groups plus classical baselines.
 TLS13_GROUPS = (
+    # Final PQ/T hybrid groups (RFC 10024) and standalone ML-KEM registry entries.
     "X25519MLKEM768",
     "SecP256r1MLKEM768",
     "SecP384r1MLKEM1024",
+    "MLKEM512",
+    "MLKEM768",
+    "MLKEM1024",
+    # Draft/experimental hybrid groups are inventoried separately by name.
+    "SecP256r1MLKEM512",
+    "MLKEM512X25519",
+    "MLKEM1024X448",
+    "curveSM2MLKEM768",
+    # Classical TLS 1.3 groups.
     "X25519",
     "X448",
     "secp256r1",
     "secp384r1",
     "secp521r1",
+    "brainpoolP256r1tls13",
+    "brainpoolP384r1tls13",
+    "brainpoolP512r1tls13",
+    "GC256A",
+    "GC256B",
+    "GC256C",
+    "GC256D",
+    "GC512A",
+    "GC512B",
+    "GC512C",
+    "GC512D",
+    "curveSM2",
     "ffdhe2048",
     "ffdhe3072",
     "ffdhe4096",
