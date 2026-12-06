@@ -374,7 +374,8 @@ def probe_tls13_groups(
         "supported": bool(supported) if supported else None,
         "protocol": "TLSv1.3",
         "tested_groups": [
-            {**item, "group": item["candidate"]} for item in dimension["results"]
+            {**item, "group": item["candidate"], "reason": "group_not_available_in_local_openssl" if item.get("reason") == "candidate_not_available_in_scanner_openssl" else item.get("reason")}
+            for item in dimension["results"]
         ],
         "supported_groups": supported,
         "openssl": runtime,
