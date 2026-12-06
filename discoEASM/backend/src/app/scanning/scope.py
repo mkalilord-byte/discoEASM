@@ -35,7 +35,19 @@ class ScanScope:
 
     @classmethod
     def from_csv(cls, value: str, allow_private_addresses: bool = False) -> "ScanScope":
-        targets = tuple(normalize_host(item) for item in value.split(",") if item.strip())
+        targets_list = []
+        for item in value.split(","):
+            item = item.strip()
+            if not item:
+                continue
+            if "/" in item:
+                try:
+                    targets_list.append(str(ipaddress.ip_network(item, strict=False)))
+                except ValueError as exc:
+                    raise ScopeError("Invalid CIDR entry in scan allowlist") from exc
+            else:
+                targets_list.append(normalize_host(item))
+        targets = tuple(targets_list)
         return cls(targets, allow_private_addresses)
 
     def authorize(self, target: str) -> str:
