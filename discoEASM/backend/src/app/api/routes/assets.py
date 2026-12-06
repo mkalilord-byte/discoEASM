@@ -25,7 +25,7 @@ def list_assets(db: Session = Depends(get_db), user: User = Depends(current_user
     rows = db.scalars(select(Asset).where(Asset.owner_id == user.id).order_by(Asset.id.desc())).all()
     return [{"id": a.id, "name": a.name, "host": a.host, "port": a.port, "scheme": a.scheme} for a in rows]
 @router.delete("/{asset_id}", status_code=204)
-def delete_asset(asset_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "operator))):
+def delete_asset(asset_id: int, db: Session = Depends(get_db), user: User = Depends(require_roles("admin", "operator"))):
     asset = db.scalar(select(Asset).where(Asset.id == asset_id, Asset.owner_id == user.id))
     if not asset: raise HTTPException(404, "Asset not found")
     db.delete(asset); db.commit()
