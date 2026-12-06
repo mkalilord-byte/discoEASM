@@ -86,3 +86,12 @@ def test_unknown_certificate_signature_oid_does_not_crash_or_become_classical():
     )
     assert result["certificate_signatures"]["verdict"] == "unknown"
     assert result["certificate_public_keys"]["verdict"] == "unknown"
+
+
+def test_catalog_contains_standardized_hybrid_groups_and_pq_signature_candidates():
+    assert "X25519MLKEM768" in post_quantum.TLS13_GROUPS
+    assert "SecP256r1MLKEM768" in post_quantum.TLS13_GROUPS
+    assert "SecP384r1MLKEM1024" in post_quantum.TLS13_GROUPS
+    assert {"mldsa44", "mldsa65", "mldsa87"}.issubset(post_quantum.TLS13_SIGNATURE_SCHEMES)
+    assert "slhdsa_sha2_256f" in post_quantum.TLS13_SIGNATURE_SCHEMES
+    assert "TLS_AES_128_GCM_SHA256" in post_quantum.TLS13_CIPHER_SUITES
