@@ -284,9 +284,25 @@ def assess_pq_readiness(tls_result: dict, pq_probe: dict) -> dict[str, Any]:
             "public_key_algorithm": cert.get("public_key_type", "unknown"),
         }
         cert_inventory.append(item)
+        signature_hash = cert.get("signature_hash", "unknown").lower()
+        classical_signature_oid = (
+            signature_oid.startswith("1.2.840.113549.1.1.")
+            or signature_oid.startswith("1.2.840.10045.4.")
+            or signature_oid in ("1.3.101.112", "1.3.101.113")
+            or signature_oid in {
+                "2.16.840.1.101.3.4.3.1",
+                "2.16.840.1.101.3.4.3.2",
+                "2.16.840.1.101.3.4.3.3",
+                "2.16.840.1.101.3.4.3.4",
+                "2.16.840.1.101.3.4.3.5",
+                "2.16.840.1.101.3.4.3.6",
+            }
+        )
         if signature_name:
             pq_signature_certs.append(item)
-        elif signature_oid:
+        elif classical_signature_oid or signature_hash in {
+            "md5", "sha1", "sha224", "sha256", "sha384", "sha512"
+        }:
             classical_signature_certs.append(item)
         else:
             unknown_signature_certs.append(item)
