@@ -1,36 +1,51 @@
-# Kubernetes
+# Kubernetes deployment
 
-Manifest Kubernetes per discoEASM, gestiti con **Kustomize**.
+The manifests provide a single-replica PostgreSQL and Redis StatefulSet, FastAPI backend, Celery worker and React/Nginx frontend. They are a starting point for the later cluster lab, not a production-ready HA topology. PersistentVolumeClaims require a working StorageClass. Build and publish the two images, then replace the image names/tags in the deployments.
 
-## Struttura
+## Build images
 
-```
-k8s/
-├── base/                  # Risorse base
-│   ├── namespace.yaml
-│   ├── backend-configmap.yaml
-│   ├── backend-secret.yaml
-│   ├── backend-deployment.yaml
-│   ├── backend-service.yaml
-│   └── kustomization.yaml
-└── overlays/
-    ├── dev/               # Overlay sviluppo
-    └── prod/              # Overlay produzione
-```
-
-## Applicazione
+From the repository's `discoEASM/` directory:
 
 ```bash
-# dev
-kubectl apply -k k8s/overlays/dev
-
-# prod
-kubectl apply -k k8s/overlays/prod
+docker build -t discoeasm-backend:dev ./backend
+docker build -t discoeasm-frontend:dev ./frontend
 ```
 
-## Note
+Make those images available to the Kubernetes nodes (local image import for a single-node lab or a private registry for a multi-node cluster).
 
-- Il `Deployment` espone l'healthcheck su `GET /health` (porta 8000).
-- `backend-secret.yaml` contiene valori di esempio: in ambienti reali usare Sealed Secrets / External Secrets o un secret manager.
-- L'immagine `discoeasm-backend:latest` va sostituita con il riferimento al registry reale.
-- Il DB (Postgres) non è incluso nei manifest base: va fornito come servizio gestito o aggiunto come risorsa dedicata.
+## Secrets
+
+Do not apply a committed example Secret. Create the required Secret in the selected overlay namespace. Example for the dev overlay:
+
+```bash
+kubectl create namespace discoeasm
+kubectl -n discoeasm create secret generic dev-backend-secret \\
+  --from-literal=POSTGRES_USER=discoeasm \\
+  --from-literal=POSTGRES_PASSWORD='<long-random-db-password>' \\
+  --from-literal=DATABASE_URL='postgresql+psycopg://discoeasm:<long-random-db-password>@dev-db:5432/discoeasm' \\
+  --from-literal=JWT_SECRET='<random-secret-at-least-32-characters>'
+```
+
+The dev overlay creates resources in namespace `discoeasm` with `dev-` name prefixes. The prod overlay expects a separate `prod-backend-secret` and corresponding database URL using `prod-db`.
+
+## Deploy dev
+
+```bash
+kubectl apply -k overlays/dev
+kubectl -n discoeasm rollout status deployment/dev-backend
+kubectl -n discoeasm rollout status deployment/dev-worker
+kubectl -n discoeasm rollout status deployment/dev-frontend
+kubectl -n discoeasm exec statefulset/dev-postgres -- sh -c 'pg_isready -U "$POSTGRES_USER" -d discoeasm'
+kubectl -n discoeasm port-forward service/dev-frontend 8080:80
+```
+
+In another terminal, apply the schema and bootstrap an administrator:
+
+```bash
+kubectl -n discoeasm exec deployment/dev-backend -- alembic upgrade head
+kubectl -n discoeasm exec deployment/dev-backend -- env BOOTSTRAP_ADMIN_EMAIL=admin@example.com BOOTSTRAP_ADMIN_PASSWORD='<long-random-password>' python scripts/create_admin.py
+```
+
+Set `ALLOWED_SCAN_TARGETS` in the overlay ConfigMap to explicitly authorized hostnames/CIDRs. Private addresses remain blocked unless explicitly enabled for a controlled lab. Do not expose the scanner to the public internet without ingress authentication, TLS termination, NetworkPolicies, secrets management, backups, resource sizing and security review.
+
+The dev/prod overlays are not yet a full operational platform: ingress/TLS certificates, network policies, external secret integration, backups, HA database/broker, autoscaling and observability must be designed for the target cluster.
