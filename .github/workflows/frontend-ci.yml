@@ -1,0 +1,23 @@
+name: frontend-ci
+on:
+  push:
+    paths: ["discoEASM/frontend/**", ".github/workflows/frontend-ci.yml"]
+  pull_request:
+    paths: ["discoEASM/frontend/**", ".github/workflows/frontend-ci.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: discoEASM/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: discoEASM/frontend/package.json
+      - run: npm install
+      - run: npm run build
