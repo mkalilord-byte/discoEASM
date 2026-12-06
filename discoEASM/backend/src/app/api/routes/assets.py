@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import current_user, require_roles
 from app.db import get_db
 from app.models import Asset, User
-from app.scanning.scope import normalize_host
+from app.scanning.scope import normalize_host, ScopeError
 router = APIRouter(prefix="/assets", tags=["assets"])
 class AssetInput(BaseModel):
     name: str = Field(min_length=1, max_length=120)
@@ -14,7 +14,9 @@ class AssetInput(BaseModel):
     scheme: str = Field(default="https", pattern="^(http|https)$")
 @router.post("", status_code=201)
 def create_asset(data: AssetInput, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    asset = Asset(owner_id=user.id, name=data.name, host=normalize_host(data.host), port=data.port, scheme=data.scheme)
+    try: host = normalize_host(data.host)
+    except ScopeError as exc: raise HTTPException(422, str(exc)) from exc
+    asset = Asset(owner_id=user.id, name=data.name, host=host, port=data.port, scheme=data.scheme)
     db.add(asset)
     try: db.commit()
     except Exception as exc: db.rollback(); raise HTTPException(409, "Asset already exists or could not be saved") from exc
