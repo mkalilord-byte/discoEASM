@@ -20,11 +20,11 @@ The namespace is created separately. The Secret manifest intentionally contains 
 ```bash
 kubectl create namespace discoeasm
 kubectl apply -k overlays/dev
-kubectl -n discoeasm create secret generic dev-backend-secret \\
-  --from-literal=POSTGRES_USER=discoeasm \\
-  --from-literal=POSTGRES_PASSWORD='<long-random-db-password>' \\
-  --from-literal=DATABASE_URL='postgresql+psycopg://discoeasm:<long-random-db-password>@dev-db:5432/discoeasm' \\
-  --from-literal=JWT_SECRET='<random-secret-at-least-32-characters>' \\
+kubectl -n discoeasm create secret generic dev-backend-secret \
+  --from-literal=POSTGRES_USER=discoeasm \
+  --from-literal=POSTGRES_PASSWORD='<long-random-db-password>' \
+  --from-literal=DATABASE_URL='postgresql+psycopg://discoeasm:<long-random-db-password>@dev-db:5432/discoeasm' \
+  --from-literal=JWT_SECRET='<random-secret-at-least-32-characters>' \
   --dry-run=client -o yaml | kubectl apply -f -
 kubectl -n discoeasm rollout status statefulset/dev-postgres
 kubectl -n discoeasm rollout status statefulset/dev-redis
