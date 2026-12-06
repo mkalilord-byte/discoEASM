@@ -15,7 +15,7 @@ Make those images available to the Kubernetes nodes (local image import for a si
 
 ## Secrets
 
-The Secret manifest contains no credentials. After applying the overlay, populate its empty Secret using server-side apply. Example for the dev overlay:
+First create the namespace and apply the overlay once; the Secret resource is intentionally empty. Then populate it using server-side apply. Example for the dev overlay:
 
 ```bash
 kubectl create namespace discoeasm
@@ -36,7 +36,7 @@ kubectl apply -k overlays/dev
 kubectl -n discoeasm rollout status deployment/dev-backend
 kubectl -n discoeasm rollout status deployment/dev-worker
 kubectl -n discoeasm rollout status deployment/dev-frontend
-kubectl -n discoeasm exec statefulset/dev-postgres -- sh -c 'pg_isready -U "$POSTGRES_USER" -d discoeasm'
+kubectl -n discoeasm exec pod/dev-postgres-0 -- sh -c 'pg_isready -U "$POSTGRES_USER" -d discoeasm'
 kubectl -n discoeasm port-forward service/dev-frontend 8080:80
 ```
 
