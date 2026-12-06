@@ -5,12 +5,19 @@ from app.api.deps import current_user, ensure_can_contribute, visible_group_ids
 from app.core.config import settings
 from app.db import get_db
 from app.models import Asset, Scan, User
+from app.scanning.history import compare_scan_results
 from app.scanning.scope import ScanScope, ScopeError
 from app.worker.tasks import run_tls_scan
 from app.reports.pqc import build_pqc_pdf, build_pqc_csv, build_pqc_xlsx
 import re
 
 router = APIRouter(prefix="/scans", tags=["scans"])
+
+def _scan_comparison(scan: Scan, db: Session):
+    if scan.status != "completed": return None
+    previous = db.scalar(select(Scan).where(Scan.asset_id == scan.asset_id, Scan.status == "completed", Scan.created_at < scan.created_at).order_by(Scan.created_at.desc()).limit(1))
+    if previous is None: return {"trend": "baseline", "previous_scan_id": None, **compare_scan_results(None, scan.result)}
+    return {"previous_scan_id": previous.id, **compare_scan_results(previous.result, scan.result)}
 
 @router.post("/{asset_id}", status_code=202)
 def start_scan(asset_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
@@ -35,13 +42,22 @@ def start_scan(asset_id: int, db: Session = Depends(get_db), user: User = Depend
 @router.get("")
 def list_scans(db: Session = Depends(get_db), user: User = Depends(current_user)):
     rows = db.scalars(select(Scan).where(Scan.group_id.in_(visible_group_ids(user, db))).order_by(Scan.id.desc()).limit(100)).all()
-    return [{"id": s.id, "asset_id": s.asset_id, "status": s.status, "attempts": s.attempts, "error": s.error, "result": s.result, "created_at": s.created_at} for s in rows]
+    return [{"id": s.id, "asset_id": s.asset_id, "status": s.status, "attempts": s.attempts, "error": s.error, "result": s.result, "created_at": s.created_at, "finished_at": s.finished_at, "comparison": _scan_comparison(s, db)} for s in rows]
+
+
+@router.get("/asset/{asset_id}/history")
+def asset_scan_history(asset_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
+    asset = db.scalar(select(Asset).where(Asset.id == asset_id, Asset.group_id.in_(visible_group_ids(user, db))))
+    if not asset:
+        raise HTTPException(404, "Asset not found")
+    rows = db.scalars(select(Scan).where(Scan.asset_id == asset_id, Scan.group_id.in_(visible_group_ids(user, db))).order_by(Scan.created_at.desc()).limit(100)).all()
+    return [{"id": s.id, "status": s.status, "created_at": s.created_at, "finished_at": s.finished_at, "comparison": _scan_comparison(s, db)} for s in rows]
 
 @router.get("/{scan_id}")
 def get_scan(scan_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
     scan = db.scalar(select(Scan).where(Scan.id == scan_id, Scan.group_id.in_(visible_group_ids(user, db))))
     if not scan: raise HTTPException(404, "Scan not found")
-    return {"id": scan.id, "asset_id": scan.asset_id, "status": scan.status, "attempts": scan.attempts, "error": scan.error, "result": scan.result, "created_at": scan.created_at, "started_at": scan.started_at, "finished_at": scan.finished_at}
+    return {"id": scan.id, "asset_id": scan.asset_id, "status": scan.status, "attempts": scan.attempts, "error": scan.error, "result": scan.result, "created_at": scan.created_at, "started_at": scan.started_at, "finished_at": scan.finished_at, "comparison": _scan_comparison(scan, db)}
 
 def _pqc_report_data(scan_id: int, db: Session, user: User):
     scan = db.scalar(select(Scan).where(Scan.id == scan_id, Scan.group_id.in_(visible_group_ids(user, db))))
