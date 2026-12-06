@@ -80,6 +80,11 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
     if certificate_chain:
         try:
             cert_info.update(parse_certificate_chain(certificate_chain))
+            for cert in cert_info.get("certificates", []):
+                if cert.get("expired"):
+                    findings.append({"id": "tls-certificate-expired", "title": "TLS certificate expired", "severity": "high", "confidence": "confirmed", "evidence": {"not_after": cert["not_after"], "sha256_fingerprint": cert["sha256_fingerprint"]}, "description": "The presented certificate is past its validity end date."})
+                if cert.get("not_yet_valid"):
+                    findings.append({"id": "tls-certificate-not-yet-valid", "title": "TLS certificate is not yet valid", "severity": "medium", "confidence": "confirmed", "evidence": {"not_before": cert["not_before"], "sha256_fingerprint": cert["sha256_fingerprint"]}, "description": "The presented certificate validity period has not started."})
         except (ValueError, TypeError):
             cert_info["metadata_parse_error"] = True
     if certificate:
