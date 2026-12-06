@@ -67,3 +67,21 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
         except (ValueError, TypeError):
             cert_info["pem_available"] = False
     return {"host": host, "port": port, "resolved_addresses": addresses, "protocols": protocols, "supported_protocols": supported, "negotiated": negotiated, "certificate": cert_info, "findings": findings, "probe_errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat(), "limitations": ["Cipher-suite enumeration is not performed.", "Certificate chain and hostname trust validation are not performed.", "No CVE-level exploitability is inferred from protocol or cipher metadata."]}
+
+
+def scan_authorized_tls(host: str, port: int, timeout: float = 4.0) -> dict:
+    """Run a TLS probe only after explicit configured-scope authorization."""
+    from app.core.config import settings
+    from app.scanning.scope import ScanScope
+
+    scope = ScanScope.from_csv(
+        settings.allowed_scan_targets,
+        allow_private_addresses=settings.allow_private_scan_targets,
+    )
+    authorized_host = scope.authorize(host)
+    return scan_tls_posture(
+        authorized_host,
+        port,
+        timeout=timeout,
+        allow_private_addresses=settings.allow_private_scan_targets,
+    )
