@@ -9,6 +9,8 @@ from jwt import PyJWKClient
 import secrets
 import httpx
 import jwt
+import base64
+import hashlib
 from urllib.parse import urlencode
 from app.api.deps import current_user
 from app.core.security import create_access_token, hash_password, verify_password
@@ -65,13 +67,16 @@ def oidc_start(request:Request,db:Session=Depends(get_db)):
     state=state_signer().dumps({"nonce":nonce,"verifier":verifier})
     with httpx.Client(timeout=10) as client: metadata=client.get(c.issuer_url+"/.well-known/openid-configuration").raise_for_status().json()
     callback=str(request.base_url).rstrip("/") + settings.api_prefix + "/auth/oidc/callback"
-    query=urlencode({"client_id":c.client_id,"response_type":"code","scope":c.scopes,"redirect_uri":callback,"state":state,"nonce":nonce})
-    return RedirectResponse(metadata["authorization_endpoint"]+"?"+query)
+    query=urlencode({"client_id":c.client_id,"response_type":"code","scope":c.scopes,"redirect_uri":callback,"state":state,"nonce":nonce,"code_challenge":challenge,"code_challenge_method":"S256"})
+    response=RedirectResponse(metadata["authorization_endpoint"]+"?"+query)
+    response.set_cookie("oidc_state",state,httponly=True,secure=request.url.scheme=="https",samesite="lax",max_age=600)
+    return response
 
 @router.get("/oidc/callback")
 def oidc_callback(request:Request,code:str,state:str,db:Session=Depends(get_db)):
     try: state_data=state_signer().loads(state,max_age=600)
     except (BadSignature,SignatureExpired) as exc: raise HTTPException(400,"Invalid or expired OIDC state") from exc
+    if not secrets.compare_digest(request.cookies.get("oidc_state",""),state): raise HTTPException(400,"OIDC state does not match initiating browser session")
     c=db.scalar(select(IdpConfig).where(IdpConfig.enabled.is_(True)))
     if not c: raise HTTPException(404,"OIDC is no longer enabled")
     with httpx.Client(timeout=15) as client:
