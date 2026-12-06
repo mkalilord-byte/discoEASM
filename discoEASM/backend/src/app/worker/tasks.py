@@ -2,8 +2,9 @@ from datetime import datetime, timezone
 from celery import shared_task
 from app.db import SessionLocal
 from app.models import Asset, Finding, Scan
+from app.core.config import settings
 from app.scanning.full_scan import scan_authorized_security
-@shared_task(bind=True, name="app.worker.tasks.run_tls_scan", autoretry_for=(OSError, TimeoutError), retry_backoff=True, retry_kwargs={"max_retries": 2})
+@shared_task(bind=True, name="app.worker.tasks.run_tls_scan", autoretry_for=(OSError, TimeoutError), retry_backoff=True, retry_kwargs={"max_retries": settings.scan_max_retries})
 def run_tls_scan(self, scan_id: int):
     db = SessionLocal()
     try:
