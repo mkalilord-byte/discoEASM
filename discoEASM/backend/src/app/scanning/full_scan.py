@@ -9,9 +9,9 @@ from app.scanning.checks import tls_check_coverage
 def scan_authorized_security(host: str, port: int = 443, scheme: str = "https") -> dict:
     scope = ScanScope.from_csv(settings.allowed_scan_targets, settings.allow_private_scan_targets)
     target = scope.authorize(host)
-    tls = scan_tls_posture(target, port, timeout=4.0, allow_private_addresses=settings.allow_private_scan_targets)
-    ciphers = enumerate_tls12_ciphers(target, port, timeout=1.0, allow_private_addresses=settings.allow_private_scan_targets, max_candidates=80)
-    http = scan_https_headers(target, port, timeout=4.0, allow_private_addresses=settings.allow_private_scan_targets) if scheme == "https" else {"skipped": True, "reason": "HTTP probe currently supports HTTPS only"}
+    tls = scan_tls_posture(target, port, timeout=2.0, allow_private_addresses=settings.allow_private_scan_targets)
+    ciphers = enumerate_tls12_ciphers(target, port, timeout=0.5, allow_private_addresses=settings.allow_private_scan_targets, max_candidates=40)
+    http = scan_https_headers(target, port, timeout=2.0, allow_private_addresses=settings.allow_private_scan_targets) if scheme == "https" else {"skipped": True, "reason": "HTTP probe currently supports HTTPS only"}
     findings = tls.get("findings", []) + http.get("findings", [])
     for cipher in ciphers.get("accepted", []):
         name = cipher["name"].upper()
