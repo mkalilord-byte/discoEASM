@@ -13,34 +13,32 @@ docker build -t discoeasm-frontend:dev ./frontend
 
 Make those images available to the Kubernetes nodes (local image import for a single-node lab or a private registry for a multi-node cluster).
 
-## Secrets
+## Deploy dev
 
-First create the namespace and apply the overlay once; the Secret resource is intentionally empty. Then populate it using server-side apply. Example for the dev overlay:
+The namespace is created separately. The Secret manifest intentionally contains no credentials; apply the overlay first, then populate the generated empty Secret before waiting for workloads to become ready.
 
 ```bash
 kubectl create namespace discoeasm
+kubectl apply -k overlays/dev
 kubectl -n discoeasm create secret generic dev-backend-secret \\
   --from-literal=POSTGRES_USER=discoeasm \\
   --from-literal=POSTGRES_PASSWORD='<long-random-db-password>' \\
   --from-literal=DATABASE_URL='postgresql+psycopg://discoeasm:<long-random-db-password>@dev-db:5432/discoeasm' \\
   --from-literal=JWT_SECRET='<random-secret-at-least-32-characters>' \\
   --dry-run=client -o yaml | kubectl apply -f -
-```
-
-The dev overlay creates resources in namespace `discoeasm` with `dev-` name prefixes. The prod overlay expects a separate `prod-backend-secret` and corresponding database URL using `prod-db`.
-
-## Deploy dev
-
-```bash
-kubectl apply -k overlays/dev
+kubectl -n discoeasm rollout status statefulset/dev-postgres
+kubectl -n discoeasm rollout status statefulset/dev-redis
 kubectl -n discoeasm rollout status deployment/dev-backend
 kubectl -n discoeasm rollout status deployment/dev-worker
 kubectl -n discoeasm rollout status deployment/dev-frontend
-kubectl -n discoeasm exec pod/dev-postgres-0 -- sh -c 'pg_isready -U "$POSTGRES_USER" -d discoeasm'
 kubectl -n discoeasm port-forward service/dev-frontend 8080:80
 ```
 
-In another terminal, apply the schema and bootstrap an administrator:
+Open the frontend at `http://127.0.0.1:8080`. The frontend proxies API requests to the backend service. The dev overlay creates resources in namespace `discoeasm` with `dev-` name prefixes. The prod overlay expects a separate `prod-backend-secret` and a database URL using `prod-db`.
+
+## Database and administrator bootstrap
+
+After the backend is ready:
 
 ```bash
 kubectl -n discoeasm exec deployment/dev-backend -- alembic upgrade head
