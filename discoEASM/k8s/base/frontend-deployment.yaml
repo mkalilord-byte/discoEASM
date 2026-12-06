@@ -28,6 +28,12 @@ spec:
           ports:
             - containerPort: 8080
           volumeMounts:
+            - name: nginx-cache
+              mountPath: /var/cache/nginx
+            - name: nginx-run
+              mountPath: /var/run
+            - name: nginx-tmp
+              mountPath: /tmp
             - name: nginx-config
               mountPath: /etc/nginx/conf.d/default.conf
               subPath: default.conf
@@ -45,6 +51,12 @@ spec:
               cpu: "300m"
               memory: "256Mi"
       volumes:
+        - name: nginx-cache
+          emptyDir: {}
+        - name: nginx-run
+          emptyDir: {}
+        - name: nginx-tmp
+          emptyDir: {}
         - name: nginx-config
           configMap:
             name: frontend-nginx
