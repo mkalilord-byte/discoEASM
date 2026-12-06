@@ -23,7 +23,18 @@ def parse_certificate_chain(der_chain: list[bytes]) -> dict:
             ip_names = [str(v) for v in san.get_values_for_type(x509.IPAddress)]
         except x509.ExtensionNotFound:
             dns_names, ip_names = [], []
-        public_key = cert.public_key()
+        try:
+            public_key = cert.public_key()
+        except Exception:
+            public_key = None
+        try:
+            public_key_oid = cert.public_key_algorithm_oid.dotted_string
+        except (AttributeError, ValueError):
+            public_key_oid = None
+        try:
+            signature_oid = cert.signature_algorithm_oid.dotted_string
+        except (AttributeError, ValueError):
+            signature_oid = None
         if isinstance(public_key, rsa.RSAPublicKey):
             key_type, key_size = "RSA", public_key.key_size
         elif isinstance(public_key, ec.EllipticCurvePublicKey):
@@ -34,13 +45,15 @@ def parse_certificate_chain(der_chain: list[bytes]) -> dict:
             key_type, key_size = "Ed25519", 256
         elif isinstance(public_key, ed448.Ed448PublicKey):
             key_type, key_size = "Ed448", 448
+        elif public_key is None:
+            key_type, key_size = "unknown", None
         else:
             key_type, key_size = type(public_key).__name__, None
         try:
             signature_hash = cert.signature_hash_algorithm.name
         except Exception:
             signature_hash = "unknown"
-        parsed.append({"chain_index": index, "subject": cert.subject.rfc4514_string(), "issuer": cert.issuer.rfc4514_string(), "subject_cn": _name(cert, NameOID.COMMON_NAME), "issuer_cn": _name(cert, NameOID.COMMON_NAME, issuer=True), "serial_number": format(cert.serial_number, "x"), "sha256_fingerprint": cert.fingerprint(hashes.SHA256()).hex(), "not_before": not_before.isoformat(), "not_after": not_after.isoformat(), "expired": not_after < now, "not_yet_valid": not_before > now, "dns_sans": dns_names, "ip_sans": ip_names, "public_key_type": key_type, "public_key_bits": key_size, "signature_hash": signature_hash})
+        parsed.append({"chain_index": index, "subject": cert.subject.rfc4514_string(), "issuer": cert.issuer.rfc4514_string(), "subject_cn": _name(cert, NameOID.COMMON_NAME), "issuer_cn": _name(cert, NameOID.COMMON_NAME, issuer=True), "serial_number": format(cert.serial_number, "x"), "sha256_fingerprint": cert.fingerprint(hashes.SHA256()).hex(), "not_before": not_before.isoformat(), "not_after": not_after.isoformat(), "expired": not_after < now, "not_yet_valid": not_before > now, "dns_sans": dns_names, "ip_sans": ip_names, "public_key_type": key_type, "public_key_bits": key_size, "public_key_oid": public_key_oid, "signature_oid": signature_oid, "signature_hash": signature_hash})
     return {"certificates": parsed, "chain_cert_count": len(parsed), "chain_source": ("peer_chain" if len(parsed) > 1 else "peer_leaf_only") if parsed else "unavailable", "trust_validation": "not_performed"}
 
 def certificate_security_findings(certificate_info: dict) -> list[dict]:
