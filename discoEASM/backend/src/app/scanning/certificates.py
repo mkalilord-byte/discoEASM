@@ -23,4 +23,4 @@ def parse_certificate_chain(der_chain: list[bytes]) -> dict:
         except x509.ExtensionNotFound:
             dns_names, ip_names = [], []
         parsed.append({"chain_index": index, "subject": cert.subject.rfc4514_string(), "issuer": cert.issuer.rfc4514_string(), "subject_cn": _name(cert, NameOID.COMMON_NAME), "issuer_cn": _name(cert, NameOID.COMMON_NAME, issuer=True), "serial_number": format(cert.serial_number, "x"), "sha256_fingerprint": cert.fingerprint(hashes.SHA256()).hex(), "not_before": not_before.isoformat(), "not_after": not_after.isoformat(), "expired": not_after < now, "not_yet_valid": not_before > now, "dns_sans": dns_names, "ip_sans": ip_names})
-    return {"certificates": parsed, "chain_cert_count": len(parsed), "chain_source": "peer_tls_api" if parsed else "unavailable", "trust_validation": "not_performed"}
+    return {"certificates": parsed, "chain_cert_count": len(parsed), "chain_source": ("peer_chain" if len(parsed) > 1 else "peer_leaf_only") if parsed else "unavailable", "trust_validation": "not_performed"}
