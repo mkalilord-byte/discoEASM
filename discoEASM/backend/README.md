@@ -18,12 +18,13 @@ Apply schema migrations with `PYTHONPATH=src alembic upgrade head`. Bootstrap th
 ## API
 
 - POST /api/auth/register and POST /api/auth/token
+- PATCH /api/admin/users/{id}/role and /active (admin only)
 - GET /api/auth/me
 - GET/POST /api/assets; DELETE /api/assets/{id} (operator/admin)
 - POST /api/scans/{asset_id}; GET /api/scans and GET /api/scans/{id}
 - GET /health and GET /ready
 
-New accounts receive the viewer role. Privilege elevation must be performed by an administrator through a separately protected operational process; public registration cannot assign roles. Assets and scan history are owner-scoped. Active scans require ALLOWED_SCAN_TARGETS and are denied when it is empty.
+New accounts receive the viewer role. Bootstrap the first administrator only through the protected CLI script after migrations; administrators can then grant operator/viewer/admin roles. Privilege elevation must be performed by an administrator through a separately protected operational process; public registration cannot assign roles. Assets and scan history are owner-scoped. Active scans require ALLOWED_SCAN_TARGETS and are denied when it is empty.
 
 ## Scanner limits
 
