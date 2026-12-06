@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.api.deps import current_user, ensure_can_contribute, visible_group_ids
 from app.db import get_db
-from app.models import Asset, User
+from app.models import Asset, User, Group
 from app.scanning.scope import normalize_host, ScopeError
 
 router = APIRouter(prefix="/assets", tags=["assets"])
@@ -12,15 +12,15 @@ class AssetInput(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     host: str
     port: int = Field(default=443, ge=1, le=65535)
-    scheme: str = Field(default="https", pattern="^(http|https)$")
+    scheme: str = Field(default="https", pattern="^(http|https)$")\n    group_id: int | None = None
 
 @router.post("", status_code=201)
 def create_asset(data: AssetInput, db: Session = Depends(get_db), user: User = Depends(current_user)):
     ensure_can_contribute(user)
-    if user.group_id is None: raise HTTPException(409, "User must belong to a group")
+    group_id = data.group_id if user.role == "global_admin" else user.group_id\n    if group_id is None: raise HTTPException(409, "A group must be selected before adding assets")
     try: host = normalize_host(data.host)
     except ScopeError as exc: raise HTTPException(422, str(exc)) from exc
-    asset = Asset(owner_id=user.id, group_id=user.group_id, name=data.name, host=host, port=data.port, scheme=data.scheme)
+    if not db.get(Group, group_id): raise HTTPException(422, "Group not found")\n    asset = Asset(owner_id=user.id, group_id=group_id, name=data.name, host=host, port=data.port, scheme=data.scheme)
     db.add(asset)
     try: db.commit()
     except Exception as exc:
