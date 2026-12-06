@@ -1,6 +1,7 @@
 """Bounded TLS 1.2 cipher negotiation probes, constrained by local OpenSSL support."""
 from __future__ import annotations
-import socket, ssl
+import socket
+import ssl
 from app.scanning.scope import resolve_public_addresses
 
 def enumerate_tls12_ciphers(host: str, port: int, timeout: float = 3.0, allow_private_addresses: bool = False, max_candidates: int = 80) -> dict:
