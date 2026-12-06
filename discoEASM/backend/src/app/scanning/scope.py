@@ -1,0 +1,72 @@
+"""Target validation and authorization boundaries for active scans."""
+from __future__ import annotations
+import ipaddress
+import socket
+from dataclasses import dataclass
+
+class ScopeError(ValueError):
+    """Raised when a scan target is malformed or outside the approved scope."""
+
+def normalize_host(value: str) -> str:
+    raw = value.strip().rstrip(".")
+    if not raw or any(ch in raw for ch in "/\\@?#"):
+        raise ScopeError("Target must be a hostname or IP address, not a URL/path")
+    candidate = raw.strip("[]")
+    try:
+        return str(ipaddress.ip_address(candidate))
+    except ValueError:
+        pass
+    try:
+        ascii_host = candidate.encode("idna").decode("ascii").lower()
+    except UnicodeError as exc:
+        raise ScopeError("Invalid internationalized hostname") from exc
+    if len(ascii_host) > 253 or not ascii_host:
+        raise ScopeError("Invalid hostname length")
+    labels = ascii_host.split(".")
+    if any(not label or len(label) > 63 or label.startswith("-") or label.endswith("-") or not all(c.isalnum() or c == "-" for c in label) for label in labels):
+        raise ScopeError("Invalid hostname syntax")
+    return ascii_host
+
+@dataclass(frozen=True)
+class ScanScope:
+    """Explicit allowlist. Empty allowlists deny every active scan."""
+    approved_targets: tuple[str, ...]
+    allow_private_addresses: bool = False
+
+    @classmethod
+    def from_csv(cls, value: str, allow_private_addresses: bool = False) -> "ScanScope":
+        targets = tuple(normalize_host(item) for item in value.split(",") if item.strip())
+        return cls(targets, allow_private_addresses)
+
+    def authorize(self, target: str) -> str:
+        host = normalize_host(target)
+        if not self.approved_targets:
+            raise ScopeError("No scan targets are configured; active scanning is disabled")
+        approved = False
+        for entry in self.approved_targets:
+            try:
+                network = ipaddress.ip_network(entry, strict=False)
+                address = ipaddress.ip_address(host)
+                approved = address in network
+            except ValueError:
+                approved = host == entry or host.endswith("." + entry)
+            if approved:
+                break
+        if not approved:
+            raise ScopeError("Target is outside the configured scan allowlist")
+        return host
+
+def resolve_public_addresses(host: str, allow_private_addresses: bool = False) -> list[str]:
+    """Resolve once and reject unsafe address classes before connecting."""
+    try:
+        records = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except socket.gaierror as exc:
+        raise ScopeError("Target DNS resolution failed") from exc
+    addresses = sorted({record[4][0] for record in records})
+    if not addresses:
+        raise ScopeError("Target did not resolve to an address")
+    if not allow_private_addresses:
+        for raw in addresses:
+            if not ipaddress.ip_address(raw).is_global:
+                raise ScopeError("Target resolves to a non-public, reserved, or special-use address")
+    return addresses
