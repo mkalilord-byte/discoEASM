@@ -22,3 +22,8 @@ def test_allowlist_requires_exact_or_subdomain_match():
 def test_cidr_allowlist():
     scope = ScanScope(("192.0.2.0/24",), allow_private_addresses=True)
     assert scope.authorize("192.0.2.12") == "192.0.2.12"
+
+
+def test_from_csv_accepts_cidr_entries():
+    scope = ScanScope.from_csv("192.0.2.0/24", allow_private_addresses=True)
+    assert scope.authorize("192.0.2.12") == "192.0.2.12"
