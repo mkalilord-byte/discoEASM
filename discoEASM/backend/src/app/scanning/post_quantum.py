@@ -156,9 +156,9 @@ def _runtime(binary: str, timeout: float) -> dict[str, Any]:
         "groups_query_supported": groups_code == 0,
         "groups_query_error": groups_error,
         "local_groups": sorted(local_groups) if local_groups is not None else None,
-        "signature_algorithms_query_supported": sig_code == 0,
-        "signature_algorithms_query_error": sig_error,
-        "local_signature_algorithms": sorted(local_sigalgs) if local_sigalgs is not None else None,
+        "provider_algorithms_query_supported": sig_code == 0,
+        "provider_algorithms_query_error": sig_error,
+        "local_provider_signature_primitives": sorted(local_sigalgs) if local_sigalgs is not None else None,
     }
 
 
