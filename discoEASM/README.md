@@ -1,30 +1,13 @@
 # discoEASM
 
-Progetto discoEASM.
+External Attack Surface Management (EASM) platform. The repository currently contains a legacy FastAPI/Jinja application (discoEASM/discoASM) and a newer API foundation (discoEASM/backend). New development targets the backend; the legacy application is retained for controlled migration and must not be assumed production-safe.
 
-## Struttura del progetto
+## Security-first development
 
-```
-discoEASM/
-├── frontend/    # Applicazione frontend (UI)
-├── backend/     # API backend (Python + FastAPI)
-├── database/    # Script e risorse per il database (migrazioni, seed)
-├── k8s/         # Manifest Kubernetes (Kustomize)
-└── README.md
-```
+- Active scans require an explicit target allowlist (ALLOWED_SCAN_TARGETS).
+- Private and special-use IP ranges are denied by default.
+- Scanner observations are evidence, not automatic proof of exploitability.
+- The backend TLS module currently measures protocol negotiation only; it does not claim complete cipher enumeration, certificate trust validation, or CVE exploit tests.
+- Never scan assets without explicit authorization.
 
-## Componenti
-
-- **frontend/**: interfaccia utente dell'applicazione.
-- **backend/**: API e logica applicativa in Python/FastAPI (healthcheck su `GET /health`).
-- **database/**: migrazioni, seed e documentazione relativa allo schema dati.
-- **k8s/**: manifest Kubernetes (base + overlay dev/prod) per il deploy.
-
-## Avvio
-
-Le istruzioni per ciascun componente sono nei rispettivi README:
-
-- [frontend/README.md](frontend/README.md)
-- [backend/README.md](backend/README.md)
-- [database/README.md](database/README.md)
-- [k8s/README.md](k8s/README.md)
+See [SECURITY.md](SECURITY.md) for scope and finding-confidence rules and [backend/README.md](backend/README.md) for local development.
