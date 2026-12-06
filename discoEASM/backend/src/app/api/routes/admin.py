@@ -3,7 +3,8 @@ from pydantic import BaseModel, Field, HttpUrl
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from cryptography.fernet import Fernet
-import base64, hashlib
+import base64
+import hashlib
 from app.api.deps import current_user
 from app.core.config import settings
 from app.db import get_db
