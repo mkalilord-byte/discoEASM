@@ -13,6 +13,8 @@ cp .env.example .env
 PYTHONPATH=src uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
+The TLS 1.2 cipher probe is bounded to 40 candidates and reports incomplete coverage; TLS 1.3 cipher enumeration and dedicated exploit tests are not implemented. The worker stores scan history and findings in PostgreSQL; Redis is used as the broker/result backend.
+
 Apply schema migrations with `PYTHONPATH=src alembic upgrade head`. Bootstrap the first administrator from environment credentials with `PYTHONPATH=src python scripts/create_admin.py` after migrations. Start a worker with `PYTHONPATH=src celery -A app.worker.celery_app.celery_app worker --loglevel=INFO`. Run tests with `PYTHONPATH=src pytest`.
 
 ## API
