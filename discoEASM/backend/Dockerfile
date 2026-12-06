@@ -1,17 +1,21 @@
 FROM python:3.12-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
 
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+RUN python -m pip install --no-cache-dir --upgrade pip && \
+    python -m pip install --no-cache-dir -r requirements.txt && \
+    groupadd --system --gid 10001 app && \
+    useradd --system --uid 10001 --gid app --home-dir /app app
 
-COPY src/ ./src/
+COPY --chown=app:app src/ ./src/
 
 ENV PYTHONPATH=/app/src
+USER 10001:10001
 
 EXPOSE 8000
 
