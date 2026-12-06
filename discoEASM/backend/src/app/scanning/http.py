@@ -44,7 +44,7 @@ def scan_https_headers(host: str, port: int = 443, timeout: float = 4.0, allow_p
         findings.append({"id": "tls-certificate-trust-invalid", "title": "TLS certificate validation failed", "severity": "high", "confidence": "potential", "evidence": {"verification_error": trust_error}, "description": "The scanner could not validate the endpoint certificate using the system trust store and requested hostname."})
     for key, label in SECURITY_HEADERS.items():
         if key not in headers:
-            findings.append({"id": "http-header-missing-" + key.replace("-", "_"), "title": f"Missing {label} header", "severity": "low", "confidence": "potential" if observation.get("method") == "HEAD" or 300 <= observation["status_code"] < 400 else "confirmed", "evidence": {"header": key, "status_code": observation["status_code"]}, "description": f"The HEAD response did not include {label}."})
+            findings.append({"id": "http-header-missing-" + key.replace("-", "_"), "title": f"Missing {label} header", "severity": "low", "confidence": "potential" if observation.get("method") == "HEAD" or observation["status_code"] in (405, 501) or 300 <= observation["status_code"] < 400 else "confirmed", "evidence": {"header": key, "status_code": observation["status_code"]}, "description": f"The HEAD response did not include {label}."})
     return {"host": host, "port": port, "reachable": True, "status_code": observation["status_code"], "tls_version": observation["tls_version"], "headers": headers, "certificate_trust_error": trust_error, "findings": findings, "redirects_followed": False, "limitations": ["HEAD behavior may differ from GET responses.", "Header presence does not prove correct policy semantics.", "Certificate trust error is not equivalent to certificate metadata retrieval."]}
 
 
@@ -62,7 +62,7 @@ def scan_http_headers(host: str, port: int = 80, timeout: float = 4.0, allow_pri
                 raw.close(); raw = socket.create_connection((address, port), timeout=timeout); raw.settimeout(timeout)
                 request = f"GET / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: discoEASM/1.0\r\nRange: bytes=0-0\r\nConnection: close\r\n\r\n".encode("ascii")
                 raw.sendall(request); response = HTTPResponse(raw); response.begin()
-            observation = {"status_code": response.status, "headers": {k.lower(): v for k, v in response.getheaders()}, "method": "GET" if response.status not in (405, 501) and request.startswith(b"GET") else "HEAD"}
+            observation = {"status_code": response.status, "headers": {k.lower(): v for k, v in response.getheaders()}, "method": request.split(b" ", 1)[0].decode("ascii")}
             raw.close()
             break
         except (OSError, TimeoutError, HTTPException):
