@@ -2,8 +2,13 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: backend-config
-  namespace: discoeasm
 data:
   APP_NAME: "discoEASM"
   DEBUG: "false"
   API_PREFIX: "/api"
+  ALLOWED_SCAN_TARGETS: ""
+  ALLOW_PRIVATE_SCAN_TARGETS: "false"
+  CELERY_BROKER_URL: "redis://redis:6379/0"
+  CELERY_RESULT_BACKEND: "redis://redis:6379/1"
+  SCAN_TIMEOUT_SECONDS: "150"
+  CORS_ORIGINS: "http://localhost"
