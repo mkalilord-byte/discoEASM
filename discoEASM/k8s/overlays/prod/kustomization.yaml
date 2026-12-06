@@ -1,16 +1,38 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-
 resources:
   - ../../base
-
 namePrefix: prod-
-
 patches:
-  - patch: |-
-      apiVersion: apps/v1
-      kind: Deployment
+  - target:
+      version: v1
+      kind: ConfigMap
+      name: backend-config
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
       metadata:
-        name: backend
-      spec:
-        replicas: 2
+        name: backend-config
+      data:
+        CELERY_BROKER_URL: redis://prod-redis:6379/0
+        CELERY_RESULT_BACKEND: redis://prod-redis:6379/1
+  - target:
+      version: v1
+      kind: ConfigMap
+      name: frontend-nginx
+    patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: frontend-nginx
+      data:
+        default.conf: |
+          server {
+            listen 8080;
+            server_name _;
+            root /usr/share/nginx/html;
+            index index.html;
+            location / { try_files $uri $uri/ /index.html; }
+            location /api/ { proxy_pass http://prod-backend:80/api/; proxy_set_header Host $host; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; }
+            location /health { proxy_pass http://prod-backend:80/health; }
+          }
