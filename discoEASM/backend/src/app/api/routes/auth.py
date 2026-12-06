@@ -6,7 +6,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from jwt import PyJWKClient
-import secrets, httpx, jwt
+import secrets
+import httpx
+import jwt
 from urllib.parse import urlencode
 from app.api.deps import current_user
 from app.core.security import create_access_token, hash_password, verify_password
