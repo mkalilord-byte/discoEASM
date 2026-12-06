@@ -283,10 +283,11 @@ def probe_tls13_negotiation(
     ciphers = _probe_dimension(
         binary, host, addresses, port, TLS13_CIPHER_SUITES, "-ciphersuites", timeout,
     )
+    # "openssl list -signature-algorithms" lists provider primitives, not
+    # TLS SignatureScheme names. Do not use it to pre-filter TLS sigalgs.
     sigalgs = _probe_dimension(
         binary, host, addresses, port, TLS13_SIGNATURE_SCHEMES, "-sigalgs", timeout,
-        set(runtime["local_signature_algorithms"]) if runtime["local_signature_algorithms"] is not None else None,
-        trace=True,
+        local_names=None, trace=True,
     )
     observed_sigalgs = []
     for item in sigalgs["results"]:
