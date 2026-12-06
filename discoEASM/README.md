@@ -11,3 +11,14 @@ External Attack Surface Management (EASM) platform. The repository currently con
 - Never scan assets without explicit authorization.
 
 See [SECURITY.md](SECURITY.md) for scope and finding-confidence rules and [backend/README.md](backend/README.md) for local development.
+
+## Local stack (development only)
+
+From this directory, copy `backend/.env.example` to `backend/.env`, set a unique `JWT_SECRET`, and start the services with `docker compose up --build`. Before using the API, apply migrations and bootstrap an administrator:
+
+```bash
+docker compose exec backend alembic upgrade head
+docker compose exec -e BOOTSTRAP_ADMIN_EMAIL=admin@example.test -e BOOTSTRAP_ADMIN_PASSWORD='use-a-long-unique-password' backend python scripts/create_admin.py
+```
+
+Set `ALLOWED_SCAN_TARGETS` to the exact domains or CIDRs you are authorized to scan. An empty value intentionally disables active scans. These compose credentials are for isolated local development only and must never be reused in production.
