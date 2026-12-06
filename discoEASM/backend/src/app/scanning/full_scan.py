@@ -5,7 +5,7 @@ from app.scanning.tls import scan_tls_posture
 from app.scanning.ciphers import enumerate_tls12_ciphers
 from app.scanning.http import scan_https_headers, scan_http_headers
 from app.scanning.checks import tls_check_coverage
-from app.scanning.post_quantum import probe_pq_key_exchange, probe_tls13_negotiation, assess_pq_readiness
+from app.scanning.post_quantum import probe_tls13_negotiation, assess_pq_readiness
 
 def scan_authorized_security(host: str, port: int = 443, scheme: str = "https") -> dict:
     scope = ScanScope.from_csv(settings.allowed_scan_targets, settings.allow_private_scan_targets)
