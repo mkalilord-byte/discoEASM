@@ -31,6 +31,8 @@ def scan_https_headers(host: str, port: int = 443, timeout: float = 4.0, allow_p
         except (OSError, ssl.SSLError, TimeoutError): continue
     if observation is None: return {"host": host, "port": port, "reachable": False, "certificate_trust_error": trust_error, "findings": [], "limitations": ["HTTP response could not be collected."]}
     headers = observation["headers"]; findings = []
+    if trust_error:
+        findings.append({"id": "tls-certificate-trust-invalid", "title": "TLS certificate validation failed", "severity": "high", "confidence": "confirmed", "evidence": {"verification_error": trust_error}, "description": "The scanner could not validate the endpoint certificate using the system trust store and requested hostname."})
     for key, label in SECURITY_HEADERS.items():
         if key not in headers:
             findings.append({"id": "http-header-missing-" + key.replace("-", "_"), "title": f"Missing {label} header", "severity": "low", "confidence": "confirmed", "evidence": {"header": key, "status_code": observation["status_code"]}, "description": f"The HEAD response did not include {label}."})
