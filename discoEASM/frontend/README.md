@@ -1,16 +1,12 @@
-# Frontend
+# discoEASM frontend
 
-Interfaccia utente di discoEASM.
+React + TypeScript + Vite dashboard.
 
-## Struttura
-
-```
-frontend/
-├── public/      # Asset statici
-├── src/         # Codice sorgente
-└── README.md
+```bash
+cd discoEASM/frontend
+npm install
+VITE_API_URL=http://127.0.0.1:8000/api npm run dev
+npm run build
 ```
 
-## Sviluppo
-
-Aggiungere qui le istruzioni di installazione e avvio (es. `npm install`, `npm run dev`) in base allo stack scelto.
+Authentication uses short-lived bearer tokens held in application memory (not localStorage). Configure the API URL for the environment. The UI currently covers account registration/login, asset inventory and scan history; finding detail views and administrative user management are follow-up work.
