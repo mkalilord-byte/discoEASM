@@ -1,12 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from sqlalchemy import select
 from app.api.deps import require_roles
 from app.db import get_db
 from app.models import User
 router = APIRouter(prefix="/admin", tags=["admin"])
 class RoleUpdate(BaseModel):
     role: str = Field(pattern="^(admin|operator|viewer)$")
+@router.get("/users")
+def list_users(db: Session = Depends(get_db), admin: User = Depends(require_roles("admin"))):
+    users = db.scalars(select(User).order_by(User.id)).all()
+    return [{"id": user.id, "email": user.email, "role": user.role, "is_active": user.is_active} for user in users]
+
 @router.patch("/users/{user_id}/role")
 def update_role(user_id: int, data: RoleUpdate, db: Session = Depends(get_db), admin: User = Depends(require_roles("admin"))):
     user = db.get(User, user_id)
