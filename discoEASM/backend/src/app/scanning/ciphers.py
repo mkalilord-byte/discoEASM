@@ -7,8 +7,15 @@ def enumerate_tls12_ciphers(host: str, port: int, timeout: float = 3.0, allow_pr
     if not 1 <= port <= 65535: raise ValueError("Invalid port")
     if not 0.2 <= timeout <= 10: raise ValueError("Invalid timeout")
     addresses = resolve_public_addresses(host, allow_private_addresses)
-    catalog = ssl.create_default_context().get_ciphers()
-    names = list(dict.fromkeys(c["name"] for c in catalog if c.get("protocol") != "TLSv1.3"))[:max_candidates]
+    catalog_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    try:
+        catalog_context.set_ciphers("ALL:@SECLEVEL=0")
+    except ssl.SSLError:
+        catalog_context.set_ciphers("DEFAULT")
+    catalog = catalog_context.get_ciphers()
+    all_names = list(dict.fromkeys(c["name"] for c in catalog if c.get("protocol") != "TLSv1.3"))
+    weak_markers = ("RC4", "3DES", "DES-", "NULL", "EXPORT", "ANON", "ADH-", "AECDH-")
+    names = sorted(all_names, key=lambda name: (0 if any(marker in name.upper() for marker in weak_markers) else 1, name))[:max_candidates]
     accepted, errors = [], []
     for name in names:
         negotiated = False
@@ -28,4 +35,4 @@ def enumerate_tls12_ciphers(host: str, port: int, timeout: float = 3.0, allow_pr
             except (OSError, ssl.SSLError, ValueError):
                 if raw: raw.close()
         if not negotiated: errors.append(name)
-    return {"protocol": "TLSv1.2", "accepted": accepted, "tested_candidates": len(names), "local_candidate_limit": max_candidates, "rejected_or_unavailable": len(errors), "complete": len(names) == len([c for c in catalog if c.get("protocol") != "TLSv1.3"]), "limitations": ["Only cipher suites exposed by this scanner's OpenSSL build are candidates.", "TLS 1.3 cipher suite enumeration is not supported by Python ssl.set_ciphers.", "A failed handshake is not definitive proof that a cipher is disabled; server policy and middleboxes can affect results."]}
+    return {"protocol": "TLSv1.2", "accepted": accepted, "tested_candidates": len(names), "local_candidate_limit": max_candidates, "rejected_or_unavailable": len(errors), "complete": len(names) == len(all_names), "limitations": ["Only cipher suites exposed by this scanner's OpenSSL build are candidates.", "TLS 1.3 cipher suite enumeration is not supported by Python ssl.set_ciphers.", "A failed handshake is not definitive proof that a cipher is disabled; server policy and middleboxes can affect results."]}
