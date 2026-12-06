@@ -1,4 +1,3 @@
-import socket
 from app.scanning import tls
 
 def test_failed_tls_handshake_is_inconclusive_not_unsupported(monkeypatch):
