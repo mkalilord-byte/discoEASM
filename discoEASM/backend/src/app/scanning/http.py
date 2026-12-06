@@ -14,7 +14,7 @@ def _probe(address: str, host: str, port: int, timeout: float, verify: bool):
     except ValueError: server_name = host
     tls = context.wrap_socket(raw, server_hostname=server_name)
     try:
-        request = f"HEAD / HTTP/1.1\\r\\nHost: {host}\\r\\nUser-Agent: discoEASM/1.0\\r\\nConnection: close\\r\\n\\r\\n".encode("ascii")
+        request = f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: discoEASM/1.0\r\nConnection: close\r\n\r\n".encode("ascii")
         tls.sendall(request); response = HTTPResponse(tls); response.begin()
         return {"status_code": response.status, "headers": {k.lower(): v for k, v in response.getheaders()}, "tls_version": tls.version()}
     finally: tls.close()
