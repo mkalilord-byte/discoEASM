@@ -189,6 +189,6 @@ def build_pqc_pdf(result: dict[str, Any], scan_id: int, target: str) -> bytes:
     limits = (result.get("post_quantum") or {}).get("limitations", []) + (result.get("tls13_negotiation") or {}).get("limitations", [])
     for item in dict.fromkeys(limits):
         story.append(Paragraph("• " + item, styles["BodyText"]))
-    story.extend([Spacer(1, 4*mm), Paragraph("Evidence policy: successful isolated handshakes are positive evidence for the tested endpoint and connection. Failed or unavailable probes are inconclusive/not testable and must not be interpreted as proof of absence.", styles["Italic")])
+    story.extend([Spacer(1, 4*mm), Paragraph("Evidence policy: successful isolated handshakes are positive evidence for the tested endpoint and connection. Failed or unavailable probes are inconclusive/not testable and must not be interpreted as proof of absence.", styles["Italic"])])
     doc.build(story)
     return stream.getvalue()
