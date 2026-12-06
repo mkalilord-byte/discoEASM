@@ -1,22 +1,30 @@
 # discoEASM backend
 
-FastAPI backend foundation and conservative TLS measurement primitives (Python 3.12+).
+FastAPI API, SQLAlchemy persistence, Alembic migrations and Celery worker. Python 3.12+.
 
 ## Local development
 
 ```bash
 cd discoEASM/backend
-python -m venv .venv
-source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env
+# Set a unique JWT_SECRET and a PostgreSQL DATABASE_URL before deployment.
 PYTHONPATH=src uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Health check: GET /health. Tests: pytest. Lint: ruff check src tests.
+Apply schema migrations with `PYTHONPATH=src alembic upgrade head`. Start a worker with `PYTHONPATH=src celery -A app.worker.celery_app.celery_app worker --loglevel=INFO`. Run tests with `PYTHONPATH=src pytest`.
 
-## Scanner safety
+## API
 
-The new app.scanning.scope module provides strict host normalization, an explicit allowlist, and DNS address screening. An empty allowlist denies scans. The TLS posture probe in app.scanning.tls tests individual protocol handshakes and records observed protocol support. It deliberately does not infer named CVEs from weak cipher families or protocol versions, and it clearly reports that certificate trust validation and cipher enumeration are not performed.
+- POST /api/auth/register and POST /api/auth/token
+- GET /api/auth/me
+- GET/POST /api/assets; DELETE /api/assets/{id} (operator/admin)
+- POST /api/scans/{asset_id}; GET /api/scans and GET /api/scans/{id}
+- GET /health and GET /ready
 
-The scanner is not yet exposed as an unauthenticated API endpoint. Authentication, asset ownership/authorization, durable scan jobs, database persistence, and report workflows must be implemented before enabling user-triggered scans through the API.
+New accounts receive the viewer role. Privilege elevation must be performed by an administrator through a separately protected operational process; public registration cannot assign roles. Assets and scan history are owner-scoped. Active scans require ALLOWED_SCAN_TARGETS and are denied when it is empty.
+
+## Scanner limits
+
+The TLS probe measures protocol negotiation and records evidence. Certificate trust validation, full cipher enumeration, HTTP checks and exploit-specific validation remain separate implementation work; do not treat current results as a complete security assessment.
