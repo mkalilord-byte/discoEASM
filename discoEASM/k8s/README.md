@@ -15,7 +15,7 @@ Make those images available to the Kubernetes nodes (local image import for a si
 
 ## Secrets
 
-Do not apply a committed example Secret. Create the required Secret in the selected overlay namespace. Example for the dev overlay:
+The Secret manifest contains no credentials. After applying the overlay, populate its empty Secret using server-side apply. Example for the dev overlay:
 
 ```bash
 kubectl create namespace discoeasm
@@ -23,7 +23,8 @@ kubectl -n discoeasm create secret generic dev-backend-secret \\
   --from-literal=POSTGRES_USER=discoeasm \\
   --from-literal=POSTGRES_PASSWORD='<long-random-db-password>' \\
   --from-literal=DATABASE_URL='postgresql+psycopg://discoeasm:<long-random-db-password>@dev-db:5432/discoeasm' \\
-  --from-literal=JWT_SECRET='<random-secret-at-least-32-characters>'
+  --from-literal=JWT_SECRET='<random-secret-at-least-32-characters>' \\
+  --dry-run=client -o yaml | kubectl apply -f -
 ```
 
 The dev overlay creates resources in namespace `discoeasm` with `dev-` name prefixes. The prod overlay expects a separate `prod-backend-secret` and corresponding database URL using `prod-db`.
