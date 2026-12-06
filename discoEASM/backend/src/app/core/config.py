@@ -14,5 +14,6 @@ class Settings(BaseSettings):
     scan_timeout_seconds: int = 150
     scan_max_retries: int = 2
     cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
+    frontend_url: str = "http://127.0.0.1:5173"
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 settings = Settings()
