@@ -10,6 +10,7 @@ import ipaddress
 import re
 import shutil
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from app.scanning.scope import resolve_public_addresses
@@ -207,40 +208,24 @@ def _probe_dimension(
     candidates: tuple[str, ...], option: str, timeout: float,
     local_names: set[str] | None = None, trace: bool = False,
 ) -> dict[str, Any]:
-    results = []
-    for candidate in candidates:
+    # Bound scan cost for hosts with large DNS pools; probe candidates concurrently.
+    bounded_addresses = addresses[:4]
+    def probe_candidate(candidate: str) -> dict[str, Any]:
         if local_names is not None and candidate not in local_names:
-            results.append({
-                "candidate": candidate,
-                "status": "not_testable",
-                "supported": None,
-                "reason": "candidate_not_available_in_scanner_openssl",
-            })
-            continue
+            return {"candidate": candidate, "status": "not_testable", "supported": None,
+                    "reason": "candidate_not_available_in_scanner_openssl"}
         attempts = []
-        for address in addresses:
-            result = _handshake(
-                binary, host, address, port, timeout, option, candidate, trace=trace
-            )
+        for address in bounded_addresses:
+            result = _handshake(binary, host, address, port, timeout, option, candidate, trace=trace)
             result["address"] = address
             attempts.append(result)
             if result["status"] == "negotiated":
-                break
-        successes = [item for item in attempts if item["status"] == "negotiated"]
-        if successes:
-            selected = successes[0]
-            selected["candidate"] = candidate
-            results.append(selected)
-        elif attempts and all(item["status"] == "not_testable" for item in attempts):
-            results.append({
-                "candidate": candidate, "status": "not_testable",
-                "supported": None, "attempts": attempts,
-            })
-        else:
-            results.append({
-                "candidate": candidate, "status": "inconclusive",
-                "supported": None, "attempts": attempts,
-            })
+                return {**result, "candidate": candidate}
+        if attempts and all(item["status"] == "not_testable" for item in attempts):
+            return {"candidate": candidate, "status": "not_testable", "supported": None, "attempts": attempts}
+        return {"candidate": candidate, "status": "inconclusive", "supported": None, "attempts": attempts}
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        results = list(executor.map(probe_candidate, candidates))
     negotiated = [item["candidate"] for item in results if item["status"] == "negotiated"]
     return {
         "results": results,
@@ -250,8 +235,10 @@ def _probe_dimension(
         "inconclusive_count": sum(item["status"] == "inconclusive" for item in results),
         "catalog_count": len(candidates),
         "catalog_complete": all(item["status"] != "not_testable" for item in results),
+        "addresses_tested": bounded_addresses,
+        "address_limit": 4,
+        "parallel_workers": 8,
     }
-
 
 def probe_tls13_negotiation(
     host: str,
