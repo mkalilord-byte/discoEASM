@@ -13,5 +13,6 @@ class Settings(BaseSettings):
     celery_result_backend: str = "redis://redis:6379/1"
     scan_timeout_seconds: int = 30
     scan_max_retries: int = 2
+    cors_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 settings = Settings()
