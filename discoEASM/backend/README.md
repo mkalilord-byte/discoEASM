@@ -13,7 +13,7 @@ cp .env.example .env
 PYTHONPATH=src uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Apply schema migrations with `PYTHONPATH=src alembic upgrade head`. Start a worker with `PYTHONPATH=src celery -A app.worker.celery_app.celery_app worker --loglevel=INFO`. Run tests with `PYTHONPATH=src pytest`.
+Apply schema migrations with `PYTHONPATH=src alembic upgrade head`. Bootstrap the first administrator from environment credentials with `PYTHONPATH=src python scripts/create_admin.py` after migrations. Start a worker with `PYTHONPATH=src celery -A app.worker.celery_app.celery_app worker --loglevel=INFO`. Run tests with `PYTHONPATH=src pytest`.
 
 ## API
 
