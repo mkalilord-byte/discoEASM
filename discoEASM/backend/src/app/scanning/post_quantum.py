@@ -399,7 +399,6 @@ def assess_pq_readiness(tls_result: dict, pq_probe: dict) -> dict[str, Any]:
     """Separate KEX, certificate public key and issuer signature posture."""
     protocols = tls_result.get("supported_protocols", [])
     certificates = tls_result.get("certificate", {}).get("certificates", [])
-    key_exchange_status = pq_probe.get("status", "not_tested")
     cert_inventory = []
     classical_signature_certs, pq_signature_certs, unknown_signature_certs = [], [], []
     classical_public_keys, pq_public_keys, unknown_public_keys = [], [], []
