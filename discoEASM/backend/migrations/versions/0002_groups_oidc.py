@@ -9,9 +9,11 @@ depends_on = None
 def upgrade():
     op.create_table("groups",sa.Column("id",sa.Integer(),primary_key=True),sa.Column("name",sa.String(120),nullable=False,unique=True),sa.Column("created_at",sa.DateTime(timezone=True),nullable=False))
     op.create_index("ix_groups_name","groups",["name"])
-    op.add_column("users",sa.Column("group_id",sa.Integer(),sa.ForeignKey("groups.id",ondelete="SET NULL"),nullable=True))
-    op.add_column("users",sa.Column("oidc_issuer",sa.String(500),nullable=True))
-    op.add_column("users",sa.Column("oidc_subject",sa.String(255),nullable=True))
+    with op.batch_alter_table("users") as batch:
+        batch.add_column(sa.Column("group_id",sa.Integer(),nullable=True))
+        batch.add_column(sa.Column("oidc_issuer",sa.String(500),nullable=True))
+        batch.add_column(sa.Column("oidc_subject",sa.String(255),nullable=True))
+        batch.create_foreign_key("fk_users_group_id_groups","groups",["group_id"],["id"],ondelete="SET NULL")
     op.create_index("ix_users_group_id","users",["group_id"])
     with op.batch_alter_table("assets") as batch:
         batch.add_column(sa.Column("group_id",sa.Integer(),nullable=True))
@@ -32,7 +34,15 @@ def upgrade():
 
 def downgrade():
     op.drop_table("idp_config")
-    for table in ("scans","assets","users"):
-        op.drop_index(f"ix_{table}_group_id",table_name=table); op.drop_column(table,"group_id")
-    op.drop_column("users","oidc_subject"); op.drop_column("users","oidc_issuer")
+    for table in ("scans","assets"):
+        op.drop_index(f"ix_{table}_group_id",table_name=table)
+        with op.batch_alter_table(table) as batch:
+            batch.drop_constraint(f"fk_{table}_group_id_groups",type_="foreignkey")
+            batch.drop_column("group_id")
+    op.drop_index("ix_users_group_id",table_name="users")
+    with op.batch_alter_table("users") as batch:
+        batch.drop_constraint("fk_users_group_id_groups",type_="foreignkey")
+        batch.drop_column("group_id")
+        batch.drop_column("oidc_subject")
+        batch.drop_column("oidc_issuer")
     op.drop_index("ix_groups_name",table_name="groups"); op.drop_table("groups")
