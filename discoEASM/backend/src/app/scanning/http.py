@@ -11,11 +11,9 @@ SECURITY_HEADERS = {"strict-transport-security": "HSTS", "content-security-polic
 def _probe(address: str, host: str, port: int, timeout: float, verify: bool, method: str = "HEAD"):
     raw = socket.create_connection((address, port), timeout=timeout); raw.settimeout(timeout)
     context = ssl.create_default_context() if verify else ssl._create_unverified_context()
-    server_name = None
-    try: ipaddress.ip_address(host)
-    except ValueError: server_name = host
     try:
-        tls = context.wrap_socket(raw, server_hostname=server_name)
+        # Passing an IP literal enables IP-SAN verification; OpenSSL omits SNI for IPs.
+        tls = context.wrap_socket(raw, server_hostname=host)
     except Exception:
         raw.close()
         raise
