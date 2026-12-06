@@ -13,6 +13,8 @@ RUN python -m pip install --no-cache-dir --upgrade pip && \
     useradd --system --uid 10001 --gid app --home-dir /app app
 
 COPY --chown=app:app src/ ./src/
+COPY --chown=app:app migrations/ ./migrations/
+COPY --chown=app:app alembic.ini ./alembic.ini
 
 ENV PYTHONPATH=/app/src
 USER 10001:10001
