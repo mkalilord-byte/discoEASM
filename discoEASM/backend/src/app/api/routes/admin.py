@@ -96,7 +96,8 @@ def get_idp(db:Session=Depends(get_db),actor:User=Depends(current_user)):
 @router.put("/idp")
 def save_idp(data:IdpInput,db:Session=Depends(get_db),actor:User=Depends(current_user)):
     if actor.role!="global_admin": raise HTTPException(403,"Only global admin can configure the identity provider")
-    if data.auto_provision and data.default_group_id is None: raise HTTPException(422,"Select a default group when automatic provisioning is enabled")\n    if data.default_group_id is not None and not db.get(Group,data.default_group_id): raise HTTPException(422,"Default group does not exist")
+    if data.auto_provision and data.default_group_id is None: raise HTTPException(422,"Select a default group when automatic provisioning is enabled")
+    if data.default_group_id is not None and not db.get(Group,data.default_group_id): raise HTTPException(422,"Default group does not exist")
     c=db.scalar(select(IdpConfig).limit(1))
     if not c: c=IdpConfig(); db.add(c)
     c.enabled=data.enabled; c.issuer_url=str(data.issuer_url).rstrip("/"); c.client_id=data.client_id
