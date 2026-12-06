@@ -1,0 +1,22 @@
+name: k8s-manifests
+on:
+  push:
+    paths: ["discoEASM/k8s/**", ".github/workflows/k8s-manifests.yml"]
+  pull_request:
+    paths: ["discoEASM/k8s/**", ".github/workflows/k8s-manifests.yml"]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: "latest"
+      - name: Render dev manifests
+        working-directory: discoEASM/k8s
+        run: kubectl kustomize overlays/dev > /tmp/dev.yaml
+      - name: Render prod manifests
+        working-directory: discoEASM/k8s
+        run: kubectl kustomize overlays/prod > /tmp/prod.yaml
