@@ -27,6 +27,10 @@ def test_registration_login_and_owner_scoped_assets(monkeypatch):
     client = TestClient(app)
     registered = client.post("/api/auth/register", json={"email": "analyst@example.com", "password": "a-very-long-password-123"})
     assert registered.status_code == 201
+    with TestingSession() as db:
+        user = db.query(User).filter_by(email="analyst@example.com").one()
+        user.role = "contributor"
+        db.commit()
     login = client.post("/api/auth/token", data={"username": "analyst@example.com", "password": "a-very-long-password-123"})
     assert login.status_code == 200
     headers = {"Authorization": "Bearer " + login.json()["access_token"]}
