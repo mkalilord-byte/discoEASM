@@ -16,7 +16,10 @@ router = APIRouter(prefix="/scans", tags=["scans"])
 def _scan_comparison(scan: Scan, db: Session):
     if scan.status != "completed": return None
     previous = db.scalar(select(Scan).where(Scan.asset_id == scan.asset_id, Scan.status == "completed", Scan.created_at < scan.created_at).order_by(Scan.created_at.desc()).limit(1))
-    if previous is None:\n        comparison = compare_scan_results(None, scan.result)\n        comparison["trend"] = "baseline"\n        return {"previous_scan_id": None, **comparison}
+    if previous is None:
+        comparison = compare_scan_results(None, scan.result)
+        comparison["trend"] = "baseline"
+        return {"previous_scan_id": None, **comparison}
     return {"previous_scan_id": previous.id, **compare_scan_results(previous.result, scan.result)}
 
 @router.post("/{asset_id}", status_code=202)
