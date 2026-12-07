@@ -21,7 +21,7 @@ from app.scanning.post_quantum import probe_tls13_negotiation, assess_pq_readine
 
 logger = logging.getLogger("pqc.portal")
 router = APIRouter(tags=["public-pqc"])
-_SCAN_LIMIT = asyncio.Semaphore(2)
+_SCAN_LIMIT = asyncio.Semaphore(1)
 MAX_DNS_ADDRESSES = 16
 
 
