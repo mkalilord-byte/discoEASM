@@ -102,3 +102,9 @@ The same real-server lab also exercises certificate-validation failures and prot
 The negative-certificate tests use a test-only trust bundle via `SSL_CERT_FILE`. This does not alter production trust configuration. The missing-intermediate case deliberately does not serve the intermediate and asserts that the scanner does not retrieve AIA URLs or invent missing chain elements. The TLS 1.2-only case checks that advertising a TLS 1.3 hybrid group in configuration cannot make TLS 1.2 itself PQ-capable.
 
 The scanner distinguishes a confirmed validation failure from an inconclusive handshake. The suite asserts concrete trust statuses and finding IDs rather than interpreting a generic connection failure as proof of a certificate defect.
+
+## Scan-target privacy
+
+The portal does not store or log the URL/hostname submitted for an assessment in its application statistics or scan database. The target is used transiently to perform the requested network checks and is returned to the requesting browser as part of that scan's result. The statistics store contains daily aggregate counters and duration totals only; it has no per-target or per-scan history.
+
+This statement describes the portal application's own collection. Hosting, DNS, CDN, reverse-proxy and network providers may process connection metadata under their own operational logging and retention policies; review and configure those services before production launch. Do not enable request-body logging for the scan endpoint.
