@@ -205,6 +205,10 @@ async def public_pqc_readiness(payload: PublicReadinessRequest):
     if _SCAN_LIMIT.locked():
         raise HTTPException(status_code=429, detail="Scanner occupato. Riprova tra poco.")
     async with _SCAN_LIMIT:
+        try:
+            record_scan(outcome="started")
+        except Exception:
+            logger.exception("Could not persist started PQC scan statistics")
         started = time.monotonic()
         try:
             result = await run_in_threadpool(_scan, host, port)
