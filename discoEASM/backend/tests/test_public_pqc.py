@@ -143,3 +143,12 @@ def test_public_endpoint_rejects_private_dns_before_scan(monkeypatch):
     client = TestClient(public_pqc.router)
     response = client.post("/api/public/pqc-readiness", json={"target": "internal.example"})
     assert response.status_code == 400
+
+def test_dns_resolution_rejects_excessive_address_fanout(monkeypatch):
+    monkeypatch.setattr(
+        socket,
+        "getaddrinfo",
+        lambda *args, **kwargs: [_addrinfo(f"93.184.216.{n}") for n in range(1, 6)],
+    )
+    with pytest.raises(ScopeError):
+        resolve_public_addresses("large-pool.example", allow_private_addresses=False, max_addresses=4)
