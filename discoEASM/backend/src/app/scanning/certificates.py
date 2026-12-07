@@ -15,8 +15,16 @@ def parse_certificate_chain(der_chain: list[bytes]) -> dict:
     now = datetime.now(timezone.utc)
     for index, der in enumerate(der_chain):
         cert = x509.load_der_x509_certificate(der)
-        not_before = getattr(cert, "not_valid_before_utc", cert.not_valid_before.replace(tzinfo=timezone.utc))
-        not_after = getattr(cert, "not_valid_after_utc", cert.not_valid_after.replace(tzinfo=timezone.utc))
+        not_before = (
+            cert.not_valid_before_utc
+            if hasattr(cert, "not_valid_before_utc")
+            else cert.not_valid_before.replace(tzinfo=timezone.utc)
+        )
+        not_after = (
+            cert.not_valid_after_utc
+            if hasattr(cert, "not_valid_after_utc")
+            else cert.not_valid_after.replace(tzinfo=timezone.utc)
+        )
         try:
             san = cert.extensions.get_extension_for_oid(ExtensionOID.SUBJECT_ALTERNATIVE_NAME).value
             dns_names = san.get_values_for_type(x509.DNSName)
