@@ -161,7 +161,7 @@ def _patch_test_only_loopback_resolution(monkeypatch):
     ],
 )
 def test_real_tls_endpoints_produce_expected_readiness(
-    tls_lab, tmp_path, monkeypatch, scenario, expected_verdict, expected_kex, expected_pq_sig
+    tls_lab, monkeypatch, scenario, expected_verdict, expected_kex, expected_pq_sig
 ):
     _patch_test_only_loopback_resolution(monkeypatch)
     if scenario == "classical":
@@ -175,7 +175,7 @@ def test_real_tls_endpoints_produce_expected_readiness(
         group, sigalg, trust_file = "X25519MLKEM768:X25519", "mldsa65", tls_lab["root"]
     else:
         cert, key, chain = tls_lab["pq_cert"], tls_lab["pq_key"], None
-        group, sigalg, trust_file = "X25519MLKEM768", "mldsa65", tls_lab["pq_cert"]
+        group, sigalg, trust_file = "X25519MLKEM768:X25519", "mldsa65", tls_lab["pq_cert"]
 
     monkeypatch.setenv("SSL_CERT_FILE", str(trust_file))
     with _TlsEndpoint(tls_lab["openssl"], cert, key, group, sigalg, chain) as endpoint:
