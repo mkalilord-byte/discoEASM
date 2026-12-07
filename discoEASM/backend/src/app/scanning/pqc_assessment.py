@@ -46,6 +46,11 @@ def build_readiness_profiles(scan: dict[str, Any]) -> dict[str, Any]:
     sig_verdict = cert_signatures.get("verdict", "unknown")
     if sig_verdict == "pq_signature_observed":
         pki_signature = _dimension("pqc_observed", [f"{cert_signatures.get('pq_signature_count', 0)} certificate(s) in the peer-presented chain use a recognized PQ signature OID."])
+    elif sig_verdict == "mixed_pq_and_classical_observed":
+        pki_signature = _dimension("mixed_observed", [
+            f"{cert_signatures.get('pq_signature_count', 0)} PQ and "
+            f"{cert_signatures.get('classical_signature_count', 0)} classical certificate signature(s) observed."
+        ])
     elif sig_verdict == "classical_signature_observed":
         pki_signature = _dimension("classical_observed", [f"{cert_signatures.get('classical_signature_count', 0)} certificate(s) in the peer-presented chain use classical signatures."])
     else:
@@ -54,6 +59,11 @@ def build_readiness_profiles(scan: dict[str, Any]) -> dict[str, Any]:
     key_verdict = cert_keys.get("verdict", "unknown")
     if key_verdict == "pq_public_key_observed":
         pki_keys = _dimension("pqc_observed", [f"{cert_keys.get('pq_key_count', 0)} PQ public key(s) observed in the peer-presented chain."])
+    elif key_verdict == "mixed_pq_and_classical_observed":
+        pki_keys = _dimension("mixed_observed", [
+            f"{cert_keys.get('pq_key_count', 0)} PQ and "
+            f"{cert_keys.get('classical_key_count', 0)} classical public key(s) observed in the peer-presented chain."
+        ])
     elif key_verdict == "classical_public_key_observed":
         pki_keys = _dimension("classical_observed", [f"{cert_keys.get('classical_key_count', 0)} classical public key(s) observed in the peer-presented chain."])
     else:
