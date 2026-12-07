@@ -7,7 +7,11 @@ from app.scanning.scope import resolve_public_addresses
 def enumerate_tls12_ciphers(host: str, port: int, timeout: float = 3.0, allow_private_addresses: bool = False, max_candidates: int = 80, max_addresses: int | None = None) -> dict:
     if not 1 <= port <= 65535: raise ValueError("Invalid port")
     if not 0.2 <= timeout <= 10: raise ValueError("Invalid timeout")
-    addresses = resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
+    addresses = (
+        resolve_public_addresses(host, allow_private_addresses)
+        if max_addresses is None
+        else resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
+    )
     catalog_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     try:
         catalog_context.set_ciphers("ALL:@SECLEVEL=0")
