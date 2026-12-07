@@ -3,6 +3,7 @@ from __future__ import annotations
 import socket
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api.routes import public_pqc
@@ -128,7 +129,9 @@ def test_public_endpoint_returns_scan_result_without_auth(monkeypatch):
         "findings": [],
         "limitations": [],
     })
-    client = TestClient(public_pqc.router)
+    app = FastAPI()
+    app.include_router(public_pqc.router)
+    client = TestClient(app)
     response = client.post("/api/public/pqc-readiness", json={"target": "example.com"})
     assert response.status_code == 200
     assert response.json()["verdict"] == "far"
@@ -141,7 +144,9 @@ def test_public_endpoint_rejects_private_dns_before_scan(monkeypatch):
         "resolve_public_addresses",
         lambda *a, **k: (_ for _ in ()).throw(ScopeError("non-public address")),
     )
-    client = TestClient(public_pqc.router)
+    app = FastAPI()
+    app.include_router(public_pqc.router)
+    client = TestClient(app)
     response = client.post("/api/public/pqc-readiness", json={"target": "internal.example"})
     assert response.status_code == 400
 
