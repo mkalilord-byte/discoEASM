@@ -71,6 +71,7 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
     if max_addresses is not None:
         addresses = addresses[:2]
     protocols, errors, certificate, certificate_chain, negotiated = [], [], None, [], None
+    chain_fallback_used = False
     for label, version in TLS_VERSIONS:
         if version is None:
             protocols.append({"version": label, "supported": None, "status": "not_testable", "reason": "unsupported_by_scanner_runtime"})
@@ -123,12 +124,13 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
     # is pinned to a previously validated address and accepted only if its leaf
     # is byte-identical to the certificate from the primary TLS probe.
     if certificate and len(certificate_chain) <= 1:
-        for address in addresses[:2] if max_addresses is not None else addresses:
+        for address in (addresses[:2] if max_addresses is not None else addresses[:4]):
             candidate_chain = _openssl_peer_chain(
                 host, address, port, timeout=min(timeout, 3.0)
             )
             if len(candidate_chain) > 1 and candidate_chain[0] == certificate:
                 certificate_chain = candidate_chain
+                chain_fallback_used = True
                 break
 
     supported = [item["version"] for item in protocols if item.get("supported") is True]
@@ -138,7 +140,15 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
             findings.append({"id": "tls-obsolete-protocol", "title": f"{old} enabled", "severity": "medium", "confidence": "confirmed", "evidence": {"protocol": old}, "description": "The endpoint completed a handshake using a deprecated TLS protocol."})
     trust = validate_certificate_trust(host, port, addresses, timeout=timeout)
     findings.extend(_certificate_trust_findings(trust))
-    cert_info = {"retrieved": certificate is not None, "trust_validation": trust.get("status")}
+    cert_info = {
+        "retrieved": certificate is not None,
+        "trust_validation": trust.get("status"),
+        "chain_retrieval_method": (
+            "openssl_s_client_pinned_fallback" if chain_fallback_used
+            else "python_ssl_peer_chain" if len(certificate_chain) > 1
+            else "leaf_only_or_chain_unavailable"
+        ),
+    }
     if certificate_chain:
         try:
             cert_info.update(parse_certificate_chain(certificate_chain))
@@ -155,7 +165,7 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
             cert_info["pem_available"] = bool(ssl.DER_cert_to_PEM_cert(certificate))
         except (ValueError, TypeError):
             cert_info["pem_available"] = False
-    return {"host": host, "port": port, "resolved_addresses": addresses, "protocols": protocols, "supported_protocols": supported, "negotiated": negotiated, "certificate": cert_info, "certificate_trust": trust, "findings": findings, "probe_errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat(), "limitations": ["A failed protocol handshake is inconclusive and is not reported as proof that the protocol is disabled.", "Cipher-suite enumeration is provided by a separate bounded TLS 1.2 probe.", "The peer chain is reported only when exposed by the Python/OpenSSL runtime; trust validation is performed separately against the scanner OS trust store.", "No CVE-level exploitability is inferred from protocol or cipher metadata."]}
+    return {"host": host, "port": port, "resolved_addresses": addresses, "protocols": protocols, "supported_protocols": supported, "negotiated": negotiated, "certificate": cert_info, "certificate_trust": trust, "findings": findings, "probe_errors": errors, "scanned_at": datetime.now(timezone.utc).isoformat(), "limitations": ["A failed protocol handshake is inconclusive and is not reported as proof that the protocol is disabled.", "Cipher-suite enumeration is provided by a separate bounded TLS 1.2 probe.", "The peer-presented chain is retrieved from Python SSL or a pinned OpenSSL fallback; omitted roots/intermediates cannot be reconstructed. Trust validation is separate.", "No CVE-level exploitability is inferred from protocol or cipher metadata."]}
 
 
 def validate_certificate_trust(host: str, port: int, addresses: list[str], timeout: float = 4.0) -> dict:
