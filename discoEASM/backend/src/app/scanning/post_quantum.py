@@ -118,6 +118,7 @@ PQ_SIGNATURE_NAMES = {
     "slhdsa_shake_256f": "SLH-DSA-SHAKE-256f",
 }
 
+# RFC 9881 reuses id-ml-dsa-* for both SPKI public keys and signatures.
 PQ_PUBLIC_KEY_OIDS = {
     "2.16.840.1.101.3.4.3.17": "ML-DSA-44",
     "2.16.840.1.101.3.4.3.18": "ML-DSA-65",
