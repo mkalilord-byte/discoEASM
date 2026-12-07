@@ -187,7 +187,7 @@ async def public_pqc_statistics():
     """Expose aggregate-only counters; no scan targets or client identifiers."""
     try:
         return public_statistics()
-    except (OSError, RuntimeError) as exc:
+    except Exception as exc:
         logger.exception("Public PQC statistics storage unavailable")
         raise HTTPException(status_code=503, detail="Le statistiche non sono temporaneamente disponibili.") from exc
 
