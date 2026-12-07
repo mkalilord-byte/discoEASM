@@ -18,6 +18,7 @@ type Result = {
   readiness_profiles?: {
     profiles?: Record<string, { status: string; description: string }>;
     dimensions?: Record<string, { status: string; evidence: string[]; limitations?: string[] }>;
+    cryptographic_inventory?: Record<string, unknown>;
   };
 };
 
@@ -132,6 +133,7 @@ export function PqcApp() {
         <details><summary>Cipher suite e TLS 1.2</summary><pre>{pretty(result.cipher_enumeration)}</pre></details>
         <details><summary>HTTP security headers</summary><pre>{pretty(result.http)}</pre></details>
         <details><summary>Inventario certificati PQC</summary><pre>{pretty({signatures:result.post_quantum.certificate_signatures, public_keys:result.post_quantum.certificate_public_keys})}</pre></details>
+        <details><summary>Cryptographic inventory normalizzato</summary><pre>{pretty(result.readiness_profiles?.cryptographic_inventory)}</pre></details>
         <details><summary>Finding e raccomandazioni</summary><pre>{pretty(result.findings)}</pre></details>
         <details><summary>Limiti della valutazione</summary><pre>{pretty(result.limitations)}</pre></details>
       </div>
