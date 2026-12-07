@@ -45,3 +45,17 @@ PYTHONPATH=src pytest -q tests/test_public_pqc.py
 ```
 
 La pipeline dedicata esegue test backend e build frontend/container.
+
+
+## Readiness profiles and report exports
+
+The scan response includes `readiness_profiles`:
+- `external_endpoint`: the conservative legacy READY/NEAR/FAR endpoint verdict.
+- `strict_full_pqc`: strict profile requiring TLS 1.3, valid trust, PQC KEX and signature capability, and PQC certificate signatures and public keys in the peer-presented chain.
+- `dimensions`: separate evidence states for key exchange, signature capability, certificate signatures, certificate public keys, chain visibility and crypto agility. `inconclusive` and `not_assessed` are distinct from negative findings.
+
+After a scan, the UI offers HTML and PDF exports. API:
+- `POST /api/public/pqc-readiness/report/html`
+- `POST /api/public/pqc-readiness/report/pdf`
+
+Both accept `{"scan_result": <scan response>}`. The export is bounded to 512 KiB, HTML-escapes untrusted values and includes a SHA-256 digest of the submitted scan JSON. The digest is an integrity identifier, not a digital signature or server attestation: the report service receives the scan result from the browser and does not retain or independently re-run it. HTML is the full-detail report; PDF contains a formatted summary and bounded technical evidence.
