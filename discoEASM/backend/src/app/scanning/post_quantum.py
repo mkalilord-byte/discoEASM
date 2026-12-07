@@ -235,9 +235,10 @@ def _probe_dimension(
     binary: str, host: str, addresses: list[str], port: int,
     candidates: tuple[str, ...], option: str, timeout: float,
     local_names: set[str] | None = None, trace: bool = False,
+    address_limit: int = 4,
 ) -> dict[str, Any]:
     # Bound scan cost for hosts with large DNS pools; probe candidates concurrently.
-    bounded_addresses = addresses[:2]
+    bounded_addresses = addresses[:address_limit]
     def probe_candidate(candidate: str) -> dict[str, Any]:
         if local_names is not None and candidate not in local_names:
             return {"candidate": candidate, "status": "not_testable", "supported": None,
@@ -264,7 +265,7 @@ def _probe_dimension(
         "catalog_count": len(candidates),
         "catalog_complete": all(item["status"] != "not_testable" for item in results),
         "addresses_tested": bounded_addresses,
-        "address_limit": 2,
+        "address_limit": address_limit,
         "parallel_workers": 8,
     }
 
@@ -299,15 +300,18 @@ def probe_tls13_negotiation(
     groups = _probe_dimension(
         binary, host, addresses, port, TLS13_GROUPS, "-groups", timeout,
         set(runtime["local_groups"]) if runtime["local_groups"] is not None else None,
+        address_limit=2 if max_addresses is not None else 4,
     )
     ciphers = _probe_dimension(
         binary, host, addresses, port, TLS13_CIPHER_SUITES, "-ciphersuites", timeout,
+        address_limit=2 if max_addresses is not None else 4,
     )
     # "openssl list -signature-algorithms" lists provider primitives, not
     # TLS SignatureScheme names. Do not use it to pre-filter TLS sigalgs.
     sigalgs = _probe_dimension(
         binary, host, addresses, port, TLS13_SIGNATURE_SCHEMES, "-sigalgs", timeout,
         local_names=None, trace=True,
+        address_limit=2 if max_addresses is not None else 4,
     )
     observed_sigalgs = []
     for item in sigalgs["results"]:
