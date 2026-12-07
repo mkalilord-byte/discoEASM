@@ -18,6 +18,7 @@ from app.scanning.tls import scan_tls_posture
 from app.scanning.ciphers import enumerate_tls12_ciphers
 from app.scanning.http import scan_https_headers
 from app.scanning.post_quantum import probe_tls13_negotiation, assess_pq_readiness
+from app.scanning.pqc_assessment import build_readiness_profiles
 
 logger = logging.getLogger("pqc.portal")
 router = APIRouter(tags=["public-pqc"])
@@ -158,6 +159,20 @@ def _scan(host: str, port: int) -> dict:
             "Only publicly routable destinations are permitted. Network egress controls are mandatory in Internet-facing deployments.",
         ],
         "scanned_at": tls.get("scanned_at"),
+        "readiness_profiles": build_readiness_profiles({
+            "verdict": verdict,
+            "summary": {
+                "tls13": tls13,
+                "certificate_trust": trust,
+                "pqc_hybrid_key_exchange": bool(pq_groups),
+                "pqc_signature_scheme_accepted": pq_signature_scheme,
+                "pqc_certificate_signature": cert_signature,
+                "pqc_certificate_public_key": cert_public_key,
+            },
+            "tls": tls,
+            "post_quantum": pq,
+            "tls13_negotiation": matrix,
+        }),
     }
 
 
