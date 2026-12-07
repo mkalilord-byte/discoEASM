@@ -36,4 +36,4 @@ RUN cp /app/static/pqc-readiness.html /app/static/index.html && chown -R 10001:1
 
 USER 10001:10001
 EXPOSE 8000
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips=*"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
