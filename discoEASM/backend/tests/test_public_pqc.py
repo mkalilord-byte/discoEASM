@@ -179,3 +179,29 @@ def test_rfc9881_mldsa_oid_is_recognized_for_certificate_signature_and_public_ke
     )
     assert result["certificate_signatures"]["verdict"] == "pq_signature_observed"
     assert result["certificate_public_keys"]["verdict"] == "pq_public_key_observed"
+
+
+def test_mixed_pqc_and_classical_certificate_chain_is_partial_evidence():
+    mldsa_oid = "2.16.840.1.101.3.4.3.18"
+    result = assess_pq_readiness(
+        {
+            "supported_protocols": ["TLSv1.3"],
+            "certificate": {"certificates": [
+                {
+                    "chain_index": 0, "sha256_fingerprint": "pq-leaf",
+                    "signature_oid": "1.2.840.113549.1.1.11",
+                    "public_key_oid": mldsa_oid, "public_key_type": "unknown",
+                    "signature_hash": "sha256",
+                },
+                {
+                    "chain_index": 1, "sha256_fingerprint": "classical-root",
+                    "signature_oid": "1.2.840.113549.1.1.11",
+                    "public_key_oid": "1.2.840.113549.1.1.1",
+                    "public_key_type": "RSA", "signature_hash": "sha256",
+                },
+            ]},
+        },
+        {"status": "hybrid_group_supported", "supported_groups": ["X25519MLKEM768"]},
+    )
+    assert result["certificate_public_keys"]["verdict"] == "mixed_pq_and_classical_observed"
+    assert result["certificate_signatures"]["verdict"] == "classical_signature_observed"
