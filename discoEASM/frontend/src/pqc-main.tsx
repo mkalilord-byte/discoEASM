@@ -373,6 +373,10 @@ export function PqcApp() {
         <h3>Found this useful?</h3>
         <p>If I'mPQCready helps you, you can support its development with a coffee. Every contribution is appreciated.</p>
         <a className="kofi-button" href="https://ko-fi.com/mauroscozzafava" target="_blank" rel="noopener noreferrer">☕ Support on Ko-fi</a>
+        <h3>Help keep I'mPQCready independent and accessible.</h3>
+        <p>I'mPQCready is an independent project. Support from organizations can help cover hosting and infrastructure costs, keeping the portal available and accessible to everyone.</p>
+        <p>Organizations interested in infrastructure support, hosting credits or technical partnerships are welcome to get in touch. The project's assessment methodology, results and technical decisions remain independent of any sponsor.</p>
+        <a className="profile-link" href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">Discuss infrastructure support ↗</a>
       </aside>
     </section>
     <footer><strong>I'mPQCready</strong> · Independent Post-Quantum Readiness Assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
