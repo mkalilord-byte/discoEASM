@@ -35,7 +35,8 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
         if max_addresses is None
         else resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
     )
-    addresses = addresses[:2]
+    if max_addresses is not None:
+        addresses = addresses[:2]
     protocols, errors, certificate, certificate_chain, negotiated = [], [], None, [], None
     for label, version in TLS_VERSIONS:
         if version is None:
