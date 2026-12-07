@@ -22,6 +22,8 @@ class User(Base):
     oidc_subject: Mapped[str | None] = mapped_column(String(255), nullable=True)
     display_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    company_logo_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    include_logo_in_reports: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     company: Mapped[str | None] = mapped_column(String(160), nullable=True)
     job_title: Mapped[str | None] = mapped_column(String(160), nullable=True)
     linkedin_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
