@@ -30,7 +30,11 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
         raise ValueError("Port must be between 1 and 65535")
     if not 0.2 <= timeout <= 15:
         raise ValueError("Timeout must be between 0.2 and 15 seconds")
-    addresses = resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
+    addresses = (
+        resolve_public_addresses(host, allow_private_addresses)
+        if max_addresses is None
+        else resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
+    )
     protocols, errors, certificate, certificate_chain, negotiated = [], [], None, [], None
     for label, version in TLS_VERSIONS:
         if version is None:
