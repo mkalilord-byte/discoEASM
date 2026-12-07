@@ -28,7 +28,8 @@ def scan_https_headers(host: str, port: int = 443, timeout: float = 4.0, allow_p
         if max_addresses is None
         else resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
     )
-    addresses = addresses[:2]
+    if max_addresses is not None:
+        addresses = addresses[:2]
     observation = None; trust_error = None
     for address in addresses:
         try:
