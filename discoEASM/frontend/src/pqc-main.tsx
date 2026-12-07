@@ -79,14 +79,17 @@ function App() {
       <div className="detail-grid">
         <details open><summary>TLS e certificato</summary><pre>{pretty({protocols:result.tls.protocols, certificate:result.tls.certificate, trust:result.tls.certificate_trust})}</pre></details>
         <details><summary>Key exchange PQC / TLS 1.3</summary><pre>{pretty(result.tls13_negotiation.key_exchange)}</pre></details>
+        <details><summary>TLS 1.3 cipher suite</summary><pre>{pretty(result.tls13_negotiation.cipher_suites)}</pre></details>
         <details><summary>Signature scheme</summary><pre>{pretty(result.tls13_negotiation.signature_schemes)}</pre></details>
+        <details><summary>Scanner runtime e capacità locali</summary><pre>{pretty(result.tls13_negotiation.scanner_runtime)}</pre></details>
         <details><summary>Cipher suite e TLS 1.2</summary><pre>{pretty(result.cipher_enumeration)}</pre></details>
         <details><summary>HTTP security headers</summary><pre>{pretty(result.http)}</pre></details>
         <details><summary>Inventario certificati PQC</summary><pre>{pretty({signatures:result.post_quantum.certificate_signatures, public_keys:result.post_quantum.certificate_public_keys})}</pre></details>
         <details><summary>Finding e raccomandazioni</summary><pre>{pretty(result.findings)}</pre></details>
         <details><summary>Limiti della valutazione</summary><pre>{pretty(result.limitations)}</pre></details>
       </div>
-      <p className="disclaimer">La scansione esterna non può attestare la governance della PKI interna, le CA, gli HSM, i processi di emissione/revoca o il piano di migrazione. Un handshake ibrido non rende PQC una catena di certificati classica.</p>
+      <details className="full-report"><summary>Report tecnico completo (JSON)</summary><pre>{pretty(result)}</pre></details>
+      <p className="disclaimer">Valutazione esterna, non certificazione della PKI aziendale. Non può attestare governance delle CA, HSM, processi di emissione/revoca, inventario interno o piano di migrazione. Un handshake ibrido non rende PQC una catena di certificati classica.</p>
     </section>}
     <footer>discoEASM · External PQC posture assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
   </main>;
