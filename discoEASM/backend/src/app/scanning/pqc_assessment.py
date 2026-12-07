@@ -104,6 +104,26 @@ def build_readiness_profiles(scan: dict[str, Any]) -> dict[str, Any]:
             },
         },
         "dimensions": dimensions,
+        "cryptographic_inventory": {
+            "certificate_chain": [
+                {
+                    "chain_index": cert.get("chain_index"),
+                    "subject": cert.get("subject"),
+                    "issuer": cert.get("issuer"),
+                    "signature_oid": cert.get("signature_oid"),
+                    "signature_hash": cert.get("signature_hash"),
+                    "public_key_algorithm": cert.get("public_key_type"),
+                    "public_key_bits": cert.get("public_key_bits"),
+                    "public_key_curve": cert.get("public_key_curve"),
+                    "public_key_oid": cert.get("public_key_oid"),
+                }
+                for cert in certificates
+            ],
+            "tls13_key_exchange_candidates": kex.get("results", []),
+            "tls13_cipher_suite_candidates": matrix.get("cipher_suites", {}).get("results", []),
+            "tls13_signature_scheme_candidates": sig_results,
+            "inventory_scope": "Only the peer-presented certificate chain and active TLS 1.3 candidate handshakes are included.",
+        },
         "interpretation": {
             "confirmed": "Positive protocol evidence observed in a completed handshake.",
             "capability_observed": "A compatible handshake completed when the candidate was offered alone; not a universal production-client guarantee.",
