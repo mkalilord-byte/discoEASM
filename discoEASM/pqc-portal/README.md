@@ -83,3 +83,22 @@ PYTHONPATH=src pytest -q tests/test_pqc_tls_lab.py
 ```
 
 The CI job uses `python:3.12-slim-trixie`, checks that OpenSSL exposes `X25519MLKEM768` and `ML-DSA-65`, then runs all four end-to-end scenarios. Older local OpenSSL builds skip this interoperability suite; they do not count as a successful PQC lab run.
+
+
+### Negative and boundary TLS scenarios
+
+The same real-server lab also exercises certificate-validation failures and protocol boundaries through the public scan handler:
+
+| Scenario | Real endpoint configuration | Expected evidence / verdict |
+| --- | --- | --- |
+| Expired certificate | RSA leaf signed by the trusted lab CA, validity ended before scan | Trust invalid; expired-certificate finding; FAR |
+| Untrusted CA | Valid RSA leaf signed by a different CA absent from the scanner trust store | Chain-untrusted finding; FAR |
+| Hostname mismatch | Trusted leaf whose SAN is `wrong-host.example`, scanned as `localhost` | Hostname-mismatch finding; FAR |
+| Missing intermediate | Leaf signed by a trusted-root-issued intermediate, but server sends only the leaf | Chain validation fails; presented chain remains leaf-only; FAR |
+| TLS 1.3, classical only | TLS 1.3 with X25519 and RSA authentication | TLS 1.3 confirmed, no hybrid KEX; FAR |
+| ML-KEM without PQ authentication | TLS 1.3 with X25519MLKEM768 but RSA certificate/signature only | Hybrid KEX confirmed, PQ signature scheme absent; NEAR |
+| TLS 1.2-only downgrade | Server permits TLS 1.2 only, even when its configured group list includes X25519MLKEM768 | TLS 1.2 observed, TLS 1.3 not negotiated, no PQ KEX evidence; FAR |
+
+The negative-certificate tests use a test-only trust bundle via `SSL_CERT_FILE`. This does not alter production trust configuration. The missing-intermediate case deliberately does not serve the intermediate and asserts that the scanner does not retrieve AIA URLs or invent missing chain elements. The TLS 1.2-only case checks that advertising a TLS 1.3 hybrid group in configuration cannot make TLS 1.2 itself PQ-capable.
+
+The scanner distinguishes a confirmed validation failure from an inconclusive handshake. The suite asserts concrete trust statuses and finding IDs rather than interpreting a generic connection failure as proof of a certificate defect.
