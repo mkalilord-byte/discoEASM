@@ -1,10 +1,10 @@
 """Conservative TLS posture checks; failed probes are inconclusive, not proof of absence."""
 from __future__ import annotations
 import ipaddress
-import socket
-import ssl
 import re
 import shutil
+import socket
+import ssl
 import subprocess
 from datetime import datetime, timezone
 from app.scanning.scope import resolve_public_addresses
