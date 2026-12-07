@@ -290,7 +290,11 @@ def probe_tls13_negotiation(
             "cipher_suites": {"results": []},
             "signature_schemes": {"results": []},
         }
-    addresses = resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
+    addresses = (
+        resolve_public_addresses(host, allow_private_addresses)
+        if max_addresses is None
+        else resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
+    )
     runtime = _runtime(binary, min(timeout, 2.0))
     groups = _probe_dimension(
         binary, host, addresses, port, TLS13_GROUPS, "-groups", timeout,
