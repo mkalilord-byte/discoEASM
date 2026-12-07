@@ -69,7 +69,8 @@ def update_my_profile(
     user: User = Depends(current_user),
 ):
     for field, value in data.model_dump(exclude_unset=True).items():
-        setattr(user, field, value or None)
+        # Preserve False/0; normalize only empty strings to NULL.
+        setattr(user, field, None if value == "" else value)
     db.add(user)
     db.commit()
     db.refresh(user)
