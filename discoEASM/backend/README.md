@@ -31,3 +31,12 @@ New accounts receive the viewer role. Bootstrap the first administrator only thr
 ## Scanner limits
 
 The TLS probe measures protocol negotiation and records evidence. Certificate trust validation, full cipher enumeration, HTTP checks and exploit-specific validation remain separate implementation work; do not treat current results as a complete security assessment.
+
+
+## Public PQC portal statistics
+
+The anonymous endpoint `GET /api/public/pqc-statistics` exposes aggregate scan counters only. The public readiness route records daily attempts, completed/failed scans, READY/NEAR/FAR verdict totals and completed-scan duration sums. It does not persist target hostnames, destination IPs, user agents, request bodies or individual scan records.
+
+The SQLite database defaults to `/data/pqc-portal-stats.sqlite3`; override it with `PQC_STATS_DB_PATH`. **Production deployments must mount a persistent, writable volume at `/data` (or configure `PQC_STATS_DB_PATH` to a persistent volume path)**. Without persistent storage, counters can be lost when a container is replaced. The collector retains daily aggregates for 400 days; the public chart shows the latest 30 days. Statistics start when this instrumentation is deployed and are not backfilled.
+
+This endpoint is intentionally separate from visitor analytics: it does not count people or page views and does not use analytics cookies. A statistics storage failure does not interrupt an otherwise successful scan; the public statistics endpoint reports temporary unavailability until storage recovers.
