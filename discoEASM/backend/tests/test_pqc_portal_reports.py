@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 from datetime import datetime, timedelta
 from types import SimpleNamespace
 
@@ -9,6 +7,9 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import AuthorityInformationAccessOID, ExtendedKeyUsageOID, NameOID
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
 from app.api.routes.pqc_reports import router
 from app.scanning.pqc_assessment import build_readiness_profiles
