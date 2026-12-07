@@ -145,3 +145,23 @@ This application-level statement does not cover independent processing by hostin
 - Scan only systems for which you have explicit authorization. This is an external TLS/PQC assessment tool, not a penetration-testing service.
 
 For vulnerability reports, use [GitHub Security Advisories](https://github.com/mkalilord-byte/discoEASM/security/advisories/new) if private vulnerability reporting is enabled for the repository. Otherwise contact the project creator through [LinkedIn](https://www.linkedin.com/in/mauroscozzafava/) to arrange a private channel before sharing technical details. Do not publish exploit details or sensitive data in public issues. The project does not currently promise a bug bounty, response SLA or security certification.
+
+
+## Knowledge Center and technical information
+
+The public frontend includes a concise PQC Knowledge Center covering the post-quantum transition, ML-KEM (FIPS 203), ML-DSA (FIPS 204), SLH-DSA (FIPS 205), hybrid key exchange and migration planning. It also provides a Technical Information overview of the standalone architecture and public API.
+
+### Standalone public API
+
+- `POST /api/public/pqc-readiness` — accepts a JSON target and optional port, then performs an external HTTPS assessment.
+- `GET /api/public/pqc-statistics` — exposes daily aggregate counters only.
+- `POST /api/public/pqc-readiness/report/pdf` — creates a PDF report from the browser-submitted assessment result.
+- `POST /api/public/pqc-readiness/report/html` — creates an HTML report from the browser-submitted assessment result.
+
+The standalone portal uses a dedicated FastAPI application and SQLite aggregate statistics store; it does not require the main product's PostgreSQL, Redis, authentication or Celery services. The public frontend is a React/TypeScript application. The scanner separates DNS/scope validation, TLS and certificate inspection, TLS 1.2 cipher probing, HTTP header inspection, TLS 1.3 candidate negotiation and PQC readiness classification.
+
+### Operational boundaries
+
+The application enforces HTTPS-only target parsing, public-address validation, bounded DNS answers and scan concurrency, and does not follow redirects. These application checks must be complemented in production by reverse-proxy rate limiting and network egress filtering. The deployment must not be exposed publicly until egress filtering is verified. Candidate handshake failures are inconclusive and may reflect scanner runtime/provider capabilities, middleboxes or routing. The scanner inspects the certificate chain presented by the peer and does not retrieve missing intermediates through AIA.
+
+The TLS interoperability lab uses local temporary OpenSSL servers and test certificates/trust stores. Its scenarios exercise classical, hybrid and PQC configurations and negative/boundary cases without probing Internet hosts.
