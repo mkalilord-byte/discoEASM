@@ -68,7 +68,7 @@ class ScanScope:
             raise ScopeError("Target is outside the configured scan allowlist")
         return host
 
-def resolve_public_addresses(host: str, allow_private_addresses: bool = False) -> list[str]:
+def resolve_public_addresses(host: str, allow_private_addresses: bool = False, max_addresses: int | None = None) -> list[str]:
     """Resolve once and reject unsafe address classes before connecting."""
     try:
         records = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
@@ -77,6 +77,8 @@ def resolve_public_addresses(host: str, allow_private_addresses: bool = False) -
     addresses = sorted({record[4][0] for record in records})
     if not addresses:
         raise ScopeError("Target did not resolve to an address")
+    if max_addresses is not None and (max_addresses < 1 or len(addresses) > max_addresses):
+        raise ScopeError("Target resolves to too many addresses for this scan")
     for raw in addresses:
         address = ipaddress.ip_address(raw)
         private_lab_address = (allow_private_addresses and address.is_private and not address.is_loopback and not address.is_link_local and not address.is_multicast and not address.is_reserved and not address.is_unspecified)
