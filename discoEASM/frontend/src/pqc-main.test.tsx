@@ -1,0 +1,76 @@
+// @vitest-environment jsdom
+import React from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, cleanup } from "@testing-library/react";
+import { PqcApp } from "./pqc-main";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("PQC readiness portal results", () => {
+  it("renders verdict, indicators and all technical evidence returned by the API", async () => {
+    const payload = {
+      target: { host: "example.com", port: 443, scheme: "https" },
+      verdict: "near",
+      verdict_reasons: ["PQC key exchange observed."],
+      summary: {
+        tls13: true,
+        certificate_trust: "valid",
+        pqc_hybrid_key_exchange: true,
+        pqc_signature_scheme_accepted: false,
+        pqc_certificate_signature: "classical_signature_observed",
+        pqc_certificate_public_key: "classical_public_key_observed",
+        pki_public_indicators: "public certificate evidence only"
+      },
+      tls: {
+        protocols: [{ version: "TLSv1.3", status: "negotiated" }],
+        certificate: { certificates: [{ subject_cn: "example.com" }] },
+        certificate_trust: { status: "valid" }
+      },
+      cipher_enumeration: { protocol: "TLSv1.2", accepted: [{ name: "ECDHE-RSA-AES128-GCM-SHA256" }] },
+      http: { reachable: true, status_code: 200, headers: { "strict-transport-security": "max-age=31536000" } },
+      post_quantum: {
+        certificate_signatures: { verdict: "classical_signature_observed" },
+        certificate_public_keys: { verdict: "classical_public_key_observed" }
+      },
+      tls13_negotiation: {
+        key_exchange: { pq_hybrid_groups: ["X25519MLKEM768"] },
+        cipher_suites: { negotiated_candidates: ["TLS_AES_128_GCM_SHA256"] },
+        signature_schemes: { pq_signature_schemes: [] },
+        scanner_runtime: { version: "OpenSSL 3.5.0" }
+      },
+      findings: [{ id: "pqc-classical-certificate-signature", title: "Classical certificate signature observed" }],
+      limitations: ["External endpoint assessment only."],
+      scanned_at: "2026-12-07T10:00:00Z"
+    };
+
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => payload
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<PqcApp />);
+    fireEvent.change(screen.getByLabelText("Hostname o URL HTTPS"), {
+      target: { value: "example.com" }
+    });
+    fireEvent.submit(screen.getByRole("button", { name: /ANALIZZA/ }).closest("form")!);
+
+    await screen.findByText("NEAR");
+    expect(screen.getByText("TLS 1.3 cipher suite")).toBeTruthy();
+    expect(screen.getByText("Scanner runtime e capacità locali")).toBeTruthy();
+    expect(screen.getByText("Report tecnico completo (JSON)")).toBeTruthy();
+
+    await waitFor(() => {
+      const rendered = document.body.textContent || "";
+      expect(rendered).toContain("TLS_AES_128_GCM_SHA256");
+      expect(rendered).toContain("X25519MLKEM768");
+      expect(rendered).toContain("ECDHE-RSA-AES128-GCM-SHA256");
+      expect(rendered).toContain("Classical certificate signature observed");
+      expect(rendered).toContain("External endpoint assessment only.");
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
