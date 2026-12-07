@@ -118,6 +118,12 @@ PQ_SIGNATURE_NAMES = {
     "slhdsa_shake_256f": "SLH-DSA-SHAKE-256f",
 }
 
+PQ_PUBLIC_KEY_OIDS = {
+    "2.16.840.1.101.3.4.4.1": "ML-DSA-44",
+    "2.16.840.1.101.3.4.4.2": "ML-DSA-65",
+    "2.16.840.1.101.3.4.4.3": "ML-DSA-87",
+}
+
 PQ_SIGNATURE_OIDS = {
     "2.16.840.1.101.3.4.3.17": "ML-DSA-44",
     "2.16.840.1.101.3.4.3.18": "ML-DSA-65",
@@ -452,10 +458,15 @@ def assess_pq_readiness(tls_result: dict, pq_probe: dict) -> dict[str, Any]:
         else:
             unknown_signature_certs.append(item)
         key_type = cert.get("public_key_type", "unknown")
-        if key_type in ("RSA", "EC", "DSA", "Ed25519", "Ed448"):
-            classical_public_keys.append(item)
-        elif key_type.lower().startswith(("ml-dsa", "slh-dsa")):
+        normalized_key_type = key_type.lower().replace("_", "").replace("-", "")
+        public_key_name = PQ_PUBLIC_KEY_OIDS.get(public_key_oid)
+        if public_key_name:
+            item["public_key_algorithm"] = public_key_name
             pq_public_keys.append(item)
+        elif normalized_key_type.startswith(("mldsa", "slhdsa")):
+            pq_public_keys.append(item)
+        elif key_type in ("RSA", "EC", "DSA", "Ed25519", "Ed448"):
+            classical_public_keys.append(item)
         else:
             unknown_public_keys.append(item)
 
