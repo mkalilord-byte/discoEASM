@@ -7,7 +7,7 @@ on:
       - "discoEASM/backend/src/app/api/routes/pqc_reports.py"
       - "discoEASM/backend/src/app/scanning/**"
       - "discoEASM/backend/tests/test_public_pqc.py"
-      - "discoEASM/backend/tests/test_pqc_reports.py"
+      - "discoEASM/backend/tests/test_pqc_portal_reports.py"
       - "discoEASM/frontend/**"
       - "discoEASM/pqc-portal/**"
       - ".github/workflows/pqc-portal-ci.yml"
