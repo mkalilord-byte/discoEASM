@@ -1,0 +1,222 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pqc-portal
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pqc-portal
+  namespace: pqc-portal
+  labels:
+    app.kubernetes.io/name: pqc-portal
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pqc-portal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pqc-portal
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: portal
+          image: ghcr.io/mkalilord-byte/discoeasm-pqc-portal:pqc-portal
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: TMPDIR
+              value: /tmp/pqc
+          resources:
+            requests:
+              cpu: 250m
+              memory: 384Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp/pqc
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+            timeoutSeconds: 3
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pqc-portal
+  namespace: pqc-portal
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: pqc-portal
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+---
+# Static portal page. TLS secret must be provisioned by cert-manager or the operator.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pqc-portal-web
+  namespace: pqc-portal
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "4k"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["pqc.example.com"]
+      secretName: pqc-portal-tls
+  rules:
+    - host: pqc.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pqc-portal
+                port:
+                  number: 80
+---
+# The API path has a controller-level per-client rate limit. Keep the ingress-nginx
+# controller at one replica unless a genuinely shared edge limiter (e.g. WAF) is used.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pqc-portal-api
+  namespace: pqc-portal
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "4k"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "90"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "90"
+    nginx.ingress.kubernetes.io/limit-rps: "1"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "2"
+    nginx.ingress.kubernetes.io/limit-connections: "2"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["pqc.example.com"]
+      secretName: pqc-portal-tls
+  rules:
+    - host: pqc.example.com
+      http:
+        paths:
+          - path: /api/public/pqc-readiness
+            pathType: Exact
+            backend:
+              service:
+                name: pqc-portal
+                port:
+                  number: 80
+---
+# Cilium policy: only ingress-nginx may reach the service; scanner egress is DNS
+# plus TCP to globally routable destinations. Private/special-use CIDRs are excluded.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: pqc-portal-boundaries
+  namespace: pqc-portal
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: pqc-portal
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ingress-nginx
+            app.kubernetes.io/name: ingress-nginx
+            app.kubernetes.io/component: controller
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.88.99.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+            - 255.255.255.255/32
+        - cidr: ::/0
+          except:
+            - ::/128
+            - ::1/128
+            - ::ffff:0:0/96
+            - 64:ff9b:1::/48
+            - 100::/64
+            - 2001:db8::/32
+            - 2002::/16
+            - fc00::/7
+            - fe80::/10
+            - ff00::/8
+      toPorts:
+        - ports:
+            - port: "1"
+              endPort: 65535
+              protocol: TCP
