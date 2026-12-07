@@ -72,19 +72,22 @@ def _pqc_report_data(scan_id: int, db: Session, user: User):
     if not result.get("post_quantum") and not result.get("tls13_negotiation"): raise HTTPException(409, "This scan does not contain PQC readiness evidence")
     target = f"{asset.scheme}://{asset.host}:{asset.port}"
     safe_host = re.sub(r"[^A-Za-z0-9.-]+", "_", asset.host)[:120] or "asset"
-    return result, target, f"discoeasm-pqc-scan-{scan.id}-{safe_host}"
+    branding = user.include_logo_in_reports and bool(user.company_logo_url)
+    company_name = user.company if branding else None
+    company_logo_url = user.company_logo_url if branding else None
+    return result, target, f"discoeasm-pqc-scan-{scan.id}-{safe_host}", company_name, company_logo_url
 
 @router.get("/{scan_id}/pqc-report.pdf")
 def download_pqc_pdf(scan_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    result, target, filename = _pqc_report_data(scan_id, db, user)
-    return Response(build_pqc_pdf(result, scan_id, target), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}.pdf"'})
+    result, target, filename, company_name, company_logo_url = _pqc_report_data(scan_id, db, user)
+    return Response(build_pqc_pdf(result, scan_id, target, company_name, company_logo_url), media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{filename}.pdf"'})
 
 @router.get("/{scan_id}/pqc-report.csv")
 def download_pqc_csv(scan_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    result, target, filename = _pqc_report_data(scan_id, db, user)
-    return Response(build_pqc_csv(result, scan_id, target), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{filename}.csv"'})
+    result, target, filename, company_name, company_logo_url = _pqc_report_data(scan_id, db, user)
+    return Response(build_pqc_csv(result, scan_id, target, company_name, company_logo_url), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{filename}.csv"'})
 
 @router.get("/{scan_id}/pqc-report.xlsx")
 def download_pqc_xlsx(scan_id: int, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    result, target, filename = _pqc_report_data(scan_id, db, user)
-    return Response(build_pqc_xlsx(result, scan_id, target), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="{filename}.xlsx"'})
+    result, target, filename, company_name, company_logo_url = _pqc_report_data(scan_id, db, user)
+    return Response(build_pqc_xlsx(result, scan_id, target, company_name, company_logo_url), media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", headers={"Content-Disposition": f'attachment; filename="{filename}.xlsx"'})
