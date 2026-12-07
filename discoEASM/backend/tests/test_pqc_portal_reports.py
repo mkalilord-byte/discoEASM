@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
@@ -12,6 +13,7 @@ from cryptography.x509.oid import AuthorityInformationAccessOID, ExtendedKeyUsag
 from app.api.routes.pqc_reports import router
 from app.scanning.pqc_assessment import build_readiness_profiles
 from app.scanning.certificates import parse_certificate_chain
+from app.scanning import tls as tls_scanner
 
 
 def _scan_result():
@@ -124,3 +126,28 @@ def test_certificate_inventory_includes_pki_extensions_and_key_parameters():
     assert item["public_key_exponent"] == 65537
     assert item["public_key_bits"] == 2048
     assert result["chain_linkage"] == []
+
+def test_openssl_chain_fallback_is_pinned_to_resolved_address(monkeypatch):
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "example.com")])
+    now = datetime.utcnow()
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(name).issuer_name(name).public_key(key.public_key())
+        .serial_number(7654321)
+        .not_valid_before(now - timedelta(minutes=1))
+        .not_valid_after(now + timedelta(days=5))
+        .sign(key, hashes.SHA256())
+    )
+    pem = cert.public_bytes(serialization.Encoding.PEM)
+    calls = []
+    monkeypatch.setattr(tls_scanner.shutil, "which", lambda _: "/usr/bin/openssl")
+    def fake_run(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(stdout=pem + pem, stderr=b"", returncode=0)
+    monkeypatch.setattr(tls_scanner.subprocess, "run", fake_run)
+    chain = tls_scanner._openssl_peer_chain("example.com", "93.184.216.34", 443, 2.0)
+    assert len(chain) == 2
+    assert chain[0] == chain[1]
+    assert calls[0][calls[0].index("-connect") + 1] == "93.184.216.34:443"
+    assert calls[0][calls[0].index("-servername") + 1] == "example.com"
