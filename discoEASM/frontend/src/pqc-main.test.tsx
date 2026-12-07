@@ -62,6 +62,8 @@ describe("PQC readiness portal results", () => {
     expect(screen.getByText("TLS 1.3 cipher suite")).toBeTruthy();
     expect(screen.getByText("Scanner runtime e capacità locali")).toBeTruthy();
     expect(screen.getByText("Report tecnico completo (JSON)")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "↓ PDF" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "↓ HTML" })).toBeTruthy();
 
     await waitFor(() => {
       const rendered = document.body.textContent || "";
