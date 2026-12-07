@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">I'mPQCready shield mark</title>
+  <defs>
+    <linearGradient id="edge" x1="15" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse"><stop stop-color="#35e4e6"/><stop offset=".55" stop-color="#6b8cff"/><stop offset="1" stop-color="#9b69f5"/></linearGradient>
+    <linearGradient id="orbit" x1="12" y1="91" x2="117" y2="45" gradientUnits="userSpaceOnUse"><stop stop-color="#24d9d8"/><stop offset="1" stop-color="#9274ff"/></linearGradient>
+  </defs>
+  <path d="M64 7 110 24v36c0 29-18 49-46 61C36 109 18 89 18 60V24L64 7Z" fill="#101d34" stroke="url(#edge)" stroke-width="5"/>
+  <g fill="none" stroke="#a8d9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m42 42 22-13 22 13v26L64 81 42 68V42Z"/>
+    <path d="m42 42 22 13 22-13M64 55v26"/>
+  </g>
+  <g fill="#eafcff" stroke="#31dfe2" stroke-width="3">
+    <circle cx="42" cy="42" r="6"/><circle cx="64" cy="29" r="6"/><circle cx="86" cy="42" r="6"/><circle cx="64" cy="81" r="6"/>
+  </g>
+  <path d="M13 91c19 15 69 14 103-24" fill="none" stroke="url(#orbit)" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="94" cy="83" r="17" fill="#10223b" stroke="#27d9dc" stroke-width="4"/>
+  <path d="m86 83 6 6 11-13" fill="none" stroke="#43e5df" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
