@@ -44,6 +44,7 @@ def record_scan(*, outcome: str, verdict: str | None = None, duration_ms: int = 
     """Atomically update daily aggregates; deliberately accepts no target data."""
     now = datetime.now(timezone.utc)
     day = now.date().isoformat()
+    attempts = 1 if outcome == "started" else 0
     completed = 1 if outcome == "completed" else 0
     failed = 1 if outcome == "failed" else 0
     ready = 1 if verdict == "ready" else 0
@@ -55,9 +56,9 @@ def record_scan(*, outcome: str, verdict: str | None = None, duration_ms: int = 
             INSERT INTO pqc_daily_stats
               (day, attempts, completed, failed, ready, near, far,
                duration_total_ms, duration_samples, updated_at)
-            VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(day) DO UPDATE SET
-              attempts = attempts + 1,
+              attempts = attempts + excluded.attempts,
               completed = completed + excluded.completed,
               failed = failed + excluded.failed,
               ready = ready + excluded.ready,
@@ -66,7 +67,7 @@ def record_scan(*, outcome: str, verdict: str | None = None, duration_ms: int = 
               duration_total_ms = duration_total_ms + excluded.duration_total_ms,
               duration_samples = duration_samples + excluded.duration_samples,
               updated_at = excluded.updated_at
-        """, (day, completed, failed, ready, near, far, duration,
+        """, (day, attempts, completed, failed, ready, near, far, duration,
               completed, now.isoformat()))
         conn.execute(
             "DELETE FROM pqc_daily_stats WHERE day < date('now', ?)",
