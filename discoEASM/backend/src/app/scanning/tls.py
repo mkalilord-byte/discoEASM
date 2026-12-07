@@ -25,12 +25,12 @@ def _is_ip(host: str) -> bool:
     except ValueError:
         return False
 
-def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_addresses: bool = False) -> dict:
+def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_addresses: bool = False, max_addresses: int | None = None) -> dict:
     if not 1 <= port <= 65535:
         raise ValueError("Port must be between 1 and 65535")
     if not 0.2 <= timeout <= 15:
         raise ValueError("Timeout must be between 0.2 and 15 seconds")
-    addresses = resolve_public_addresses(host, allow_private_addresses)
+    addresses = resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
     protocols, errors, certificate, certificate_chain, negotiated = [], [], None, [], None
     for label, version in TLS_VERSIONS:
         if version is None:
