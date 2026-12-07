@@ -185,6 +185,10 @@ export function PqcApp() {
         </div>
         <small>Porta opzionale · Solo HTTPS · Destinazioni pubbliche</small>
       </form>
+      <div className="scan-privacy-note" role="note">
+        <span aria-hidden="true">⌑</span>
+        <p><strong>La tua privacy è una priorità.</strong> Non salviamo né registriamo gli URL o gli hostname che invii per la scansione. Il target viene utilizzato temporaneamente per eseguire l'analisi; conserviamo soltanto statistiche aggregate e anonime, senza riferimenti ai sistemi analizzati.</p>
+      </div>
       {busy && <div className="progress"><span/> Verifica protocolli, certificato e negoziazione PQC…</div>}
       {error && <div className="error">{error}</div>}
     </section>
