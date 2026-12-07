@@ -88,63 +88,54 @@ spec:
       targetPort: http
       protocol: TCP
 ---
-# Static portal page. TLS secret must be provisioned by cert-manager or the operator.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+# K3s ships Traefik by default. Keep the Traefik controller at one replica
+# for shared per-client rate counters; use an external WAF if it is scaled out.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
 metadata:
-  name: pqc-portal-web
+  name: pqc-api-rate-limit
   namespace: pqc-portal
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/proxy-body-size: "4k"
 spec:
-  ingressClassName: nginx
-  tls:
-    - hosts: ["pqc.example.com"]
-      secretName: pqc-portal-tls
-  rules:
-    - host: pqc.example.com
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: pqc-portal
-                port:
-                  number: 80
+  rateLimit:
+    average: 1
+    period: 1s
+    burst: 2
 ---
-# The API path has a controller-level per-client rate limit. Keep the ingress-nginx
-# controller at one replica unless a genuinely shared edge limiter (e.g. WAF) is used.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
 metadata:
-  name: pqc-portal-api
+  name: pqc-api-inflight-limit
   namespace: pqc-portal
-  annotations:
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/proxy-body-size: "4k"
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "90"
-    nginx.ingress.kubernetes.io/proxy-send-timeout: "90"
-    nginx.ingress.kubernetes.io/limit-rps: "1"
-    nginx.ingress.kubernetes.io/limit-burst-multiplier: "2"
-    nginx.ingress.kubernetes.io/limit-connections: "2"
 spec:
-  ingressClassName: nginx
+  inFlightReq:
+    amount: 2
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: pqc-portal
+  namespace: pqc-portal
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`pqc.example.com`) && Path(`/api/public/pqc-readiness`)
+      kind: Rule
+      priority: 100
+      middlewares:
+        - name: pqc-api-rate-limit
+        - name: pqc-api-inflight-limit
+      services:
+        - name: pqc-portal
+          port: 80
+    - match: Host(`pqc.example.com`) && PathPrefix(`/`)
+      kind: Rule
+      priority: 10
+      services:
+        - name: pqc-portal
+          port: 80
   tls:
-    - hosts: ["pqc.example.com"]
-      secretName: pqc-portal-tls
-  rules:
-    - host: pqc.example.com
-      http:
-        paths:
-          - path: /api/public/pqc-readiness
-            pathType: Exact
-            backend:
-              service:
-                name: pqc-portal
-                port:
-                  number: 80
+    secretName: pqc-portal-tls
 ---
 # Cilium policy: only ingress-nginx may reach the service; scanner egress is DNS
 # plus TCP to globally routable destinations. Private/special-use CIDRs are excluded.
@@ -160,9 +151,8 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: ingress-nginx
-            app.kubernetes.io/name: ingress-nginx
-            app.kubernetes.io/component: controller
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: traefik
       toPorts:
         - ports:
             - port: "8000"
