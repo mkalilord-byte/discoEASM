@@ -530,7 +530,11 @@ def assess_pq_readiness(tls_result: dict, pq_probe: dict) -> dict[str, Any]:
             "supported_groups": pq_probe.get("supported_groups", []),
         },
         "certificate_signatures": {
-            "verdict": signature_verdict,
+            "verdict": (
+                "mixed_pq_and_classical_observed"
+                if pq_signature_certs and classical_signature_certs
+                else signature_verdict
+            ),
             "certificates": cert_inventory,
             "pq_signature_count": len(pq_signature_certs),
             "classical_signature_count": len(classical_signature_certs),
@@ -538,7 +542,9 @@ def assess_pq_readiness(tls_result: dict, pq_probe: dict) -> dict[str, Any]:
         },
         "certificate_public_keys": {
             "verdict": (
-                "pq_public_key_observed" if pq_public_keys and not classical_public_keys and not unknown_public_keys
+                "mixed_pq_and_classical_observed"
+                if pq_public_keys and classical_public_keys
+                else "pq_public_key_observed" if pq_public_keys and not unknown_public_keys
                 else "classical_public_key_observed" if classical_public_keys
                 else "unknown" if unknown_public_keys else "not_observed"
             ),
