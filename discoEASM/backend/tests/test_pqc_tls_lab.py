@@ -339,7 +339,7 @@ def test_tls13_classical_only_is_not_pqc_and_mlkem_without_pq_authentication_is_
 def test_tls12_only_downgrade_is_far_and_never_reported_as_tls13(tls_lab, monkeypatch):
     _patch_test_only_loopback_resolution(monkeypatch)
     monkeypatch.setenv("SSL_CERT_FILE", str(tls_lab["root"]))
-    with _TlsEndpoint(tls_lab["openssl"], tls_lab["classical_cert"], tls_lab["classical_key"], "X25519", "rsa_pss_rsae_sha256", tls_lab["root"], tls_version="tls1_2") as endpoint:
+    with _TlsEndpoint(tls_lab["openssl"], tls_lab["classical_cert"], tls_lab["classical_key"], "X25519MLKEM768:X25519", "rsa_pkcs1_sha256", tls_lab["root"], tls_version="tls1_2") as endpoint:
         app = FastAPI()
         app.include_router(public_pqc.router)
         response = TestClient(app).post("/api/public/pqc-readiness", json={"target": f"https://localhost:{endpoint.port}"})
