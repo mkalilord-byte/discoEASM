@@ -53,7 +53,7 @@ def _validate(scan: dict[str, Any]) -> tuple[str, str, str]:
 
 
 def _html_document(scan: dict[str, Any], digest: str, generated: str) -> str:
-    host, verdict, display_host = _validate(scan)
+    _, verdict, display_host = _validate(scan)
     summary = scan.get("summary") if isinstance(scan.get("summary"), dict) else {}
     profiles = scan.get("readiness_profiles") if isinstance(scan.get("readiness_profiles"), dict) else {}
     dimensions = profiles.get("dimensions") if isinstance(profiles.get("dimensions"), dict) else {}
@@ -115,7 +115,7 @@ def _pdf_document(scan: dict[str, Any], digest: str, generated: str) -> bytes:
     styles.add(ParagraphStyle(name="Section", parent=styles["Heading2"], textColor=colors.HexColor("#245b78"), spaceBefore=14, spaceAfter=7))
     styles.add(ParagraphStyle(name="Cell", parent=styles["BodyText"], fontSize=8, leading=10, wordWrap="CJK"))
     story = []
-    host, verdict, display_host = _validate(scan)
+    _, verdict, display_host = _validate(scan)
     story += [Paragraph("discoEASM · POST-QUANTUM CRYPTOGRAPHY", styles["Small"]), Spacer(1, 5*mm),
               Paragraph("PQC Readiness Assessment", styles["CoverTitle"]),
               Paragraph(f"<b>{escape(display_host)}</b> · Port {escape(str(scan.get('target', {}).get('port', '443')))}", styles["Heading2"]),
@@ -169,7 +169,7 @@ async def export_pqc_report(format: str, payload: ReportRequest):
     if format not in ("html", "pdf"):
         raise HTTPException(status_code=404, detail="Formato report non supportato.")
     scan = payload.scan_result
-    raw, digest = _canonical(scan)
+    _, digest = _canonical(scan)
     host, _, _ = _validate(scan)
     generated = datetime.now(timezone.utc).isoformat()
     if format == "html":
