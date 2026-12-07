@@ -108,3 +108,40 @@ The scanner distinguishes a confirmed validation failure from an inconclusive ha
 The portal does not store or log the URL/hostname submitted for an assessment in its application statistics or scan database. The target is used transiently to perform the requested network checks and is returned to the requesting browser as part of that scan's result. The statistics store contains daily aggregate counters and duration totals only; it has no per-target or per-scan history.
 
 This statement describes the portal application's own collection. Hosting, DNS, CDN, reverse-proxy and network providers may process connection metadata under their own operational logging and retention policies; review and configure those services before production launch. Do not enable request-body logging for the scan endpoint.
+
+
+## Public methodology, privacy and security
+
+The public portal includes dedicated Methodology, Privacy and Security & Responsible Disclosure sections. Their scope is intentionally limited to the standalone public scanner.
+
+### Methodology
+
+The scanner records externally observable evidence for TLS protocol negotiation, certificate trust/name validation, candidate TLS 1.3 key-exchange groups, candidate signature schemes, the peer-presented certificate chain and selected HTTP/TLS properties. Candidate key-exchange groups and signature schemes are offered in isolated handshakes. A successful handshake is positive evidence for that tested path; a failed candidate handshake is inconclusive and must not be interpreted as proof of server-side absence.
+
+The legacy `external_endpoint` verdict is computed as follows:
+
+- **READY:** TLS 1.3 and valid certificate trust, successful hybrid/PQC key-exchange evidence, successful PQ signature-scheme evidence, and PQC-positive certificate-signature and certificate-public-key evidence in the presented chain. Mixed PQ/classical chain dimensions count as partial positive evidence for this external verdict.
+- **NEAR:** TLS 1.3 and valid trust, plus at least one positive PQC signal, but not all READY conditions.
+- **FAR:** TLS 1.3/trust prerequisites or positive PQC signals are not demonstrated. FAR is an evidence verdict, not proof that the server has no PQC capability.
+
+The separate `strict_full_pqc` profile is stricter: it requires the certificate signature and public-key dimensions to be wholly PQC-observed, not mixed. It also requires TLS 1.3, valid trust, PQC key exchange and PQ signature capability. A remote assessment cannot establish internal CA governance, HSM/key custody, issuance/revocation processes, full cryptographic inventory or organizational crypto agility.
+
+Standards references: [NIST FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final), [NIST FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final), [NIST FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final), [TLS 1.3 — RFC 8446](https://www.rfc-editor.org/rfc/rfc8446).
+
+### Privacy and data minimization
+
+The application statistics database stores daily aggregate counters only: scan attempts, completed/failed outcomes, READY/NEAR/FAR totals and completed-scan duration aggregates. It does not create per-target or per-scan history. Aggregates are retained for 400 days; the public chart displays the last 30 days. Statistics are not backfilled.
+
+The submitted target is processed transiently to resolve the hostname and perform the requested network checks; the scan response is returned to the requesting browser. The application statistics store does not persist the target hostname, URL or destination IP. Do not send credentials, tokens, personal data or sensitive query strings.
+
+This application-level statement does not cover independent processing by hosting, DNS, CDN, reverse-proxy and network providers. Review their logging and retention settings before production. In particular, do not enable request-body logging for the scan endpoint, and minimize identifying data in operational logs.
+
+### Security and responsible disclosure
+
+- HTTPS-only targets; private, loopback, link-local, metadata and other special-use destinations are rejected by application scope validation.
+- DNS answers are validated before connection, the scan does not follow redirects, and address/probe counts and scan concurrency are bounded.
+- The production deployment requires both application SSRF checks and network egress filtering. In Kubernetes, apply and verify the supplied egress policy with a compatible policy engine (Cilium in the documented deployment); do not expose the scanner publicly until egress enforcement is active.
+- Apply shared ingress rate limiting and in-flight request limits at the reverse proxy/WAF. Do not expose the application service port directly to the Internet.
+- Scan only systems for which you have explicit authorization. This is an external TLS/PQC assessment tool, not a penetration-testing service.
+
+For vulnerability reports, use [GitHub Security Advisories](https://github.com/mkalilord-byte/discoEASM/security/advisories/new) if private vulnerability reporting is enabled for the repository. Otherwise contact the project creator through [LinkedIn](https://www.linkedin.com/in/mauroscozzafava/) to arrange a private channel before sharing technical details. Do not publish exploit details or sensitive data in public issues. The project does not currently promise a bug bounty, response SLA or security certification.
