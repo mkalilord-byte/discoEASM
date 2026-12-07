@@ -5,6 +5,7 @@ import "./pqc.css";
 type Result = {
   target: { host: string; port: number; scheme: string };
   verdict: "ready" | "near" | "far";
+  verdict_reasons?: string[];
   summary: Record<string, unknown>;
   tls: Record<string, any>;
   cipher_enumeration: Record<string, any>;
@@ -47,7 +48,8 @@ export function PqcApp() {
     ["PQC key exchange", result.summary.pqc_hybrid_key_exchange ? "Supportato" : "Non osservato"],
     ["PQC signature scheme", result.summary.pqc_signature_scheme_accepted ? "Supportato" : "Non osservato"],
     ["Firma certificato PQC", String(result.summary.pqc_certificate_signature ?? "Non verificata")],
-    ["Public key certificato PQC", String(result.summary.pqc_certificate_public_key ?? "Non verificata")]
+    ["Public key certificato PQC", String(result.summary.pqc_certificate_public_key ?? "Non verificata")],
+    ["Indicatori PKI pubblica", String(result.summary.pki_public_indicators ?? "Non verificati")]
   ] : [];
 
   return <main className="pqc-shell">
@@ -71,7 +73,10 @@ export function PqcApp() {
     {result && <section className="results">
       <div className="verdict-card">
         <div><div className="eyebrow">VALUTAZIONE COMPLESSIVA</div><h2>{statusLabel}</h2><p>{result.target.host}:{result.target.port} · {result.scanned_at ? new Date(result.scanned_at).toLocaleString() : "Appena completata"}</p></div>
-        <div className="verdict-note">{result.verdict === "ready" ? "Segnali PQC completi osservati sull'endpoint." : result.verdict === "near" ? "Sono presenti alcuni prerequisiti e segnali PQC, ma restano lacune." : "L'endpoint non dimostra ancora una postura PQC sufficientemente avanzata."}</div>
+        <div className="verdict-note">
+          {result.verdict === "ready" ? "Segnali PQC completi osservati sull'endpoint." : result.verdict === "near" ? "Sono presenti alcuni prerequisiti e segnali PQC, ma restano lacune." : "L'endpoint non dimostra ancora una postura PQC sufficientemente avanzata."}
+          {result.verdict_reasons?.length ? <ul className="verdict-reasons">{result.verdict_reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul> : null}
+        </div>
       </div>
       <h3>Indicatori principali</h3>
       <div className="check-grid">{checks.map(([name,value])=><article className="check" key={name}><span>{name}</span><strong>{value}</strong></article>)}</div>
