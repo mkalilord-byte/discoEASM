@@ -59,3 +59,27 @@ After a scan, the UI offers HTML and PDF exports. API:
 - `POST /api/public/pqc-readiness/report/pdf`
 
 Both accept `{"scan_result": <scan response>}`. The export is bounded to 512 KiB, HTML-escapes untrusted values and includes a SHA-256 digest of the submitted scan JSON. The digest is an integrity identifier, not a digital signature or server attestation: the report service receives the scan result from the browser and does not retain or independently re-run it. HTML is the full-detail report; PDF contains a formatted summary and bounded technical evidence.
+
+## Real TLS interoperability lab
+
+The dedicated CI job starts disposable TLS servers on loopback and sends the production scanner through its public API handler. Test-only DNS substitution maps the lab hostname to 127.0.0.1; no production allowlist or SSRF rule is relaxed and no external target is contacted.
+
+The four endpoint profiles are:
+
+| Lab endpoint | Certificate / PKI | TLS 1.3 key exchange | Expected external verdict |
+| --- | --- | --- | --- |
+| `classical` | RSA leaf + RSA CA | X25519 | FAR |
+| `hybrid_classical_pki` | RSA leaf + RSA CA | X25519MLKEM768 | NEAR |
+| `mixed_pqc_leaf_classical_ca` | ML-DSA-65 leaf key, classically signed by RSA CA | X25519MLKEM768 + ML-DSA-65 TLS signature | NEAR |
+| `full_pqc` | Self-signed ML-DSA-65 certificate | X25519MLKEM768 + ML-DSA-65 TLS signature | READY |
+
+The mixed-chain scenario is deliberately not READY: it proves that the leaf public key is PQC while the issuer signature and CA key remain classical. The scanner preserves this as `mixed_pq_and_classical_observed`, instead of collapsing it into either all-classical or fully-PQC.
+
+Run the suite in an OpenSSL 3.5+ environment (ML-KEM TLS groups and ML-DSA are required):
+
+```bash
+cd discoEASM/backend
+PYTHONPATH=src pytest -q tests/test_pqc_tls_lab.py
+```
+
+The CI job uses `python:3.12-slim-trixie`, checks that OpenSSL exposes `X25519MLKEM768` and `ML-DSA-65`, then runs all four end-to-end scenarios. Older local OpenSSL builds skip this interoperability suite; they do not count as a successful PQC lab run.
