@@ -96,7 +96,11 @@ def build_readiness_profiles(scan: dict[str, Any]) -> dict[str, Any]:
     )
     if strict_ready:
         strict_status = "READY"
-    elif tls13 and trusted and any((groups, pq_sigalgs, sig_verdict == "pq_signature_observed", key_verdict == "pq_public_key_observed")):
+    elif tls13 and trusted and any((
+        groups, pq_sigalgs,
+        sig_verdict in ("pq_signature_observed", "mixed_pq_and_classical_observed"),
+        key_verdict in ("pq_public_key_observed", "mixed_pq_and_classical_observed"),
+    )):
         strict_status = "NEAR"
     else:
         strict_status = "FAR"
@@ -138,6 +142,7 @@ def build_readiness_profiles(scan: dict[str, Any]) -> dict[str, Any]:
             "confirmed": "Positive protocol evidence observed in a completed handshake.",
             "capability_observed": "A compatible handshake completed when the candidate was offered alone; not a universal production-client guarantee.",
             "classical_observed": "Classical algorithm evidence was directly parsed from the peer-presented certificate chain.",
+            "mixed_observed": "Both PQ and classical algorithms were directly observed in the peer-presented certificate chain.",
             "inconclusive": "The scanner could not establish support or absence.",
             "not_assessed": "The property cannot be inferred reliably from this remote assessment.",
         },
