@@ -1,0 +1,47 @@
+# PQC Readiness Portal (standalone)
+
+Servizio autonomo per l'assessment esterno TLS/PQC. Non avvia l'applicazione discoEASM completa e non richiede autenticazione, PostgreSQL, Redis o Celery.
+
+## Build
+
+Dal root del repository:
+
+```bash
+docker build -f discoEASM/pqc-portal/Dockerfile -t pqc-readiness-portal:local .
+docker run --rm -p 8000:8000 pqc-readiness-portal:local
+```
+
+Aprire `http://localhost:8000/`. Health check: `/healthz`.
+
+## Kubernetes
+
+1. Sostituire `pqc.example.com` con il DNS reale nei due Ingress.
+2. Creare il secret TLS `pqc-portal-tls` (o predisporre cert-manager).
+3. Pubblicare l'immagine in GHCR con il tag `pqc-portal` oppure modificare l'immagine nel manifest.
+4. Verificare che il cluster utilizzi Cilium e supporti `CiliumNetworkPolicy`.
+5. Applicare: `kubectl apply -f discoEASM/pqc-portal/k8s/standalone.yaml`.
+
+Il namespace e il servizio sono indipendenti da PostgreSQL, Redis, Celery, JWT e dagli altri deployment discoEASM.
+
+## Anti-abuso e confini di rete
+
+- Il rate limit HTTP è applicato da ingress-nginx alla sola API: 1 richiesta/s per IP, burst 2 e 2 connessioni. Le repliche applicative non mantengono contatori locali.
+- Perché il contatore NGINX sia condiviso tra tutte le repliche dell'app, mantenere il controller ingress-nginx a **una replica**. Se si scala il controller, spostare il rate limit su un WAF/API gateway con contatori condivisi (ad esempio regola WAF Cloudflare) prima di aumentare le repliche.
+- Configurare il controller per preservare l'IP client reale e fidarsi solo dei proxy/LB a monte. Non esporre direttamente il Service o la porta 8000.
+- La CiliumNetworkPolicy consente DNS verso CoreDNS e TCP soltanto verso CIDR globali, escludendo reti private, loopback, link-local, metadata e range special-use; UDP applicativo è negato.
+- Le sonde rifiutano risposte DNS che contengono indirizzi non globali e i redirect HTTP non vengono seguiti.
+- Non usare questa policy come sostituto del controllo SSRF applicativo: entrambi i livelli sono richiesti.
+- Monitorare CPU, memoria, durata delle scansioni, errori e 429. Impostare limiti anche sul WAF e sul load balancer.
+
+## Limiti tecnici del verdetto
+
+READY richiede TLS 1.3, trust valido, negoziazione PQC osservata e certificato con chiave e firma PQC. NEAR richiede TLS 1.3 e trust valido più almeno un segnale PQC positivo. FAR indica che questi prerequisiti non sono dimostrati. La valutazione non certifica la PKI interna, gli HSM o i processi CA.
+
+## Test
+
+```bash
+cd discoEASM/backend
+PYTHONPATH=src pytest -q tests/test_public_pqc.py
+```
+
+La pipeline dedicata esegue test backend e build frontend/container.
