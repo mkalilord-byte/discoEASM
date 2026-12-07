@@ -22,8 +22,8 @@ def _probe(address: str, host: str, port: int, timeout: float, verify: bool, met
         return {"status_code": response.status, "headers": {k.lower(): v for k, v in response.getheaders()}, "tls_version": tls.version(), "method": method}
     finally: tls.close()
 
-def scan_https_headers(host: str, port: int = 443, timeout: float = 4.0, allow_private_addresses: bool = False) -> dict:
-    addresses = resolve_public_addresses(host, allow_private_addresses)
+def scan_https_headers(host: str, port: int = 443, timeout: float = 4.0, allow_private_addresses: bool = False, max_addresses: int | None = None) -> dict:
+    addresses = resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
     observation = None; trust_error = None
     for address in addresses:
         try:
