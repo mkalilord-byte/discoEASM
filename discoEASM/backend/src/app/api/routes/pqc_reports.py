@@ -65,7 +65,7 @@ def _html_document(scan: dict[str, Any], digest: str, generated: str) -> str:
         for key, value in summary.items()
     )
     dimension_rows = "".join(
-        f"<tr><th>{esc(name.replace('_', ' ').title())}</th><td>{esc(item.get('status', 'unknown'))}</td><td>{esc('; '.join(map(str, item.get('evidence', [])))}</td></tr>"
+        f"<tr><th>{esc(name.replace('_', ' ').title())}</th><td>{esc(item.get('status', 'unknown'))}</td><td>{esc('; '.join(map(str, item.get('evidence', []))))}</td></tr>"
         for name, item in dimensions.items() if isinstance(item, dict)
     )
     finding_items = "".join(
