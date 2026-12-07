@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from app.api.routes import public_pqc
 from app.api.routes.public_pqc import _parse_target, classify_readiness
 from app.scanning.scope import ScopeError, resolve_public_addresses
+from app.scanning.post_quantum import assess_pq_readiness
 
 
 @pytest.mark.parametrize(
@@ -152,3 +153,24 @@ def test_dns_resolution_rejects_excessive_address_fanout(monkeypatch):
     )
     with pytest.raises(ScopeError):
         resolve_public_addresses("large-pool.example", allow_private_addresses=False, max_addresses=4)
+
+def test_rfc9881_mldsa_oid_is_recognized_for_certificate_signature_and_public_key():
+    oid = "2.16.840.1.101.3.4.3.18"
+    result = assess_pq_readiness(
+        {
+            "supported_protocols": ["TLSv1.3"],
+            "certificate": {
+                "certificates": [{
+                    "chain_index": 0,
+                    "sha256_fingerprint": "test-fingerprint",
+                    "signature_oid": oid,
+                    "public_key_oid": oid,
+                    "public_key_type": "unknown",
+                    "signature_hash": "unknown",
+                }]
+            },
+        },
+        {"status": "hybrid_group_supported", "supported_groups": ["X25519MLKEM768"]},
+    )
+    assert result["certificate_signatures"]["verdict"] == "pq_signature_observed"
+    assert result["certificate_public_keys"]["verdict"] == "pq_public_key_observed"
