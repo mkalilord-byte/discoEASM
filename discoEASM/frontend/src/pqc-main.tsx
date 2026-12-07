@@ -15,6 +15,10 @@ type Result = {
   findings: any[];
   limitations: string[];
   scanned_at?: string;
+  readiness_profiles?: {
+    profiles?: Record<string, { status: string; description: string }>;
+    dimensions?: Record<string, { status: string; evidence: string[]; limitations?: string[] }>;
+  };
 };
 
 export function PqcApp() {
@@ -23,6 +27,7 @@ export function PqcApp() {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState<"html" | "pdf" | null>(null);
 
   async function scan(event: React.FormEvent) {
     event.preventDefault();
@@ -38,6 +43,33 @@ export function PqcApp() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Errore durante la scansione");
     } finally { setBusy(false); }
+  }
+
+  async function exportReport(format: "html" | "pdf") {
+    if (!result) return;
+    setExporting(format); setError("");
+    try {
+      const response = await fetch(`/api/public/pqc-readiness/report/${format}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scan_result: result })
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        throw new Error(payload.detail || "Esportazione non riuscita");
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `pqc-readiness-${result.target.host}.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Errore durante l'esportazione");
+    } finally { setExporting(null); }
   }
 
   const pretty = (value: unknown) => JSON.stringify(value ?? {}, null, 2);
@@ -80,6 +112,16 @@ export function PqcApp() {
       </div>
       <h3>Indicatori principali</h3>
       <div className="check-grid">{checks.map(([name,value])=><article className="check" key={name}><span>{name}</span><strong>{value}</strong></article>)}</div>
+      <div className="export-actions" aria-label="Esporta report">
+        <div><strong>Esporta assessment</strong><small>Report con riepilogo, evidenze, finding e limiti.</small></div>
+        <button type="button" onClick={() => exportReport("pdf")} disabled={exporting !== null}>{exporting === "pdf" ? "GENERAZIONE PDF…" : "↓ PDF"}</button>
+        <button type="button" className="secondary" onClick={() => exportReport("html")} disabled={exporting !== null}>{exporting === "html" ? "GENERAZIONE HTML…" : "↓ HTML"}</button>
+      </div>
+      {result.readiness_profiles?.dimensions && <><h3>Readiness per dimensione</h3>
+        <div className="check-grid">{Object.entries(result.readiness_profiles.dimensions).map(([name, item]) =>
+          <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{item.status}</strong><small>{item.evidence.join(" · ")}</small></article>
+        )}</div>
+      </>}
       <h3>Dettagli tecnici</h3>
       <div className="detail-grid">
         <details open><summary>TLS e certificato</summary><pre>{pretty({protocols:result.tls.protocols, certificate:result.tls.certificate, trust:result.tls.certificate_trust})}</pre></details>
