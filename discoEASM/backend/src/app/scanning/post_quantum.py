@@ -274,6 +274,7 @@ def probe_tls13_negotiation(
     timeout: float = 4.0,
     allow_private_addresses: bool = False,
     openssl_binary: str | None = None,
+    max_addresses: int | None = None,
 ) -> dict[str, Any]:
     """Individually probe TLS 1.3 groups, cipher suites and signature schemes."""
     if not 1 <= port <= 65535:
@@ -289,7 +290,7 @@ def probe_tls13_negotiation(
             "cipher_suites": {"results": []},
             "signature_schemes": {"results": []},
         }
-    addresses = resolve_public_addresses(host, allow_private_addresses)
+    addresses = resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
     runtime = _runtime(binary, min(timeout, 2.0))
     groups = _probe_dimension(
         binary, host, addresses, port, TLS13_GROUPS, "-groups", timeout,
