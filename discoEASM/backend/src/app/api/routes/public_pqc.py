@@ -81,7 +81,7 @@ def classify_readiness(
     if not pq_public_key:
         reasons.append("La catena presentata non dimostra una chiave pubblica PQC.")
 
-    if tls13 and trusted and pqc_key_exchange and pq_signature and pq_public_key:
+    if tls13 and trusted and pqc_key_exchange and pqc_signature_scheme and pq_signature and pq_public_key:
         return "ready", ["TLS 1.3, trust e key exchange ibrido/PQC sono confermati; la catena presentata mostra firme e chiavi PQC."]
     if tls13 and trusted and (pqc_key_exchange or pqc_signature_scheme or pq_signature or pq_public_key):
         return "near", reasons
@@ -92,7 +92,7 @@ def _scan(host: str, port: int) -> dict:
     # Resolve before any probe and reject mixed/private/special-use DNS answers.
     addresses = resolve_public_addresses(host, allow_private_addresses=False)
     if len(addresses) > MAX_DNS_ADDRESSES:
-        raise ScopeError("Il target risolve a tropppi indirizzi; scansione rifiutata.")
+        raise ScopeError("Il target risolve a troppi indirizzi; scansione rifiutata.")
 
     tls = scan_tls_posture(host, port, timeout=2.5, allow_private_addresses=False)
     ciphers = enumerate_tls12_ciphers(
