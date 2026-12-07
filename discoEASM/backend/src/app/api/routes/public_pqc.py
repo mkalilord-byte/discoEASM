@@ -22,7 +22,7 @@ from app.scanning.post_quantum import probe_tls13_negotiation, assess_pq_readine
 logger = logging.getLogger("pqc.portal")
 router = APIRouter(tags=["public-pqc"])
 _SCAN_LIMIT = asyncio.Semaphore(1)
-MAX_DNS_ADDRESSES = 16
+MAX_DNS_ADDRESSES = 4
 
 
 class PublicReadinessRequest(BaseModel):
@@ -165,7 +165,7 @@ def _scan(host: str, port: int) -> dict:
 async def public_pqc_readiness(payload: PublicReadinessRequest):
     try:
         host, port = _parse_target(payload.target, payload.port)
-        addresses = resolve_public_addresses(host, allow_private_addresses=False)
+        addresses = resolve_public_addresses(host, allow_private_addresses=False, max_addresses=MAX_DNS_ADDRESSES)
         if len(addresses) > MAX_DNS_ADDRESSES:
             raise ScopeError("Il target risolve a troppi indirizzi; scansione rifiutata.")
     except (ValueError, ScopeError) as exc:
