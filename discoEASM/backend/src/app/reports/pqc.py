@@ -6,6 +6,7 @@ import json
 from datetime import datetime, timezone
 from io import BytesIO, StringIO
 from typing import Any
+from xml.sax.saxutils import escape
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -70,12 +71,16 @@ def _summary(result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_pqc_csv(result: dict[str, Any], scan_id: int, target: str) -> bytes:
+def build_pqc_csv(result: dict[str, Any], scan_id: int, target: str, company_name: str | None = None, company_logo_url: str | None = None) -> bytes:
     output = StringIO(newline="")
     writer = csv.writer(output)
     writer.writerow(["discoEASM PQC readiness report"])
     writer.writerow(["Scan ID", scan_id])
     writer.writerow(["Target", target])
+    if company_name:
+        writer.writerow(["Company", company_name])
+    if company_logo_url:
+        writer.writerow(["Company logo URL", company_logo_url])
     writer.writerow(["Generated at (UTC)", datetime.now(timezone.utc).isoformat()])
     writer.writerow([])
     writer.writerow(["Readiness metric", "Value"])
@@ -98,13 +103,17 @@ def build_pqc_csv(result: dict[str, Any], scan_id: int, target: str) -> bytes:
     return output.getvalue().encode("utf-8-sig")
 
 
-def build_pqc_xlsx(result: dict[str, Any], scan_id: int, target: str) -> bytes:
+def build_pqc_xlsx(result: dict[str, Any], scan_id: int, target: str, company_name: str | None = None, company_logo_url: str | None = None) -> bytes:
     wb = Workbook()
     summary = wb.active
     summary.title = "PQC Readiness"
     summary.append(["discoEASM PQC readiness report"])
     summary.append(["Scan ID", scan_id])
     summary.append(["Target", target])
+    if company_name:
+        summary.append(["Company", company_name])
+    if company_logo_url:
+        summary.append(["Company logo URL", company_logo_url])
     summary.append(["Generated at (UTC)", datetime.now(timezone.utc).isoformat()])
     summary.append([])
     summary.append(["Readiness metric", "Value"])
@@ -143,7 +152,7 @@ def build_pqc_xlsx(result: dict[str, Any], scan_id: int, target: str) -> bytes:
     return stream.getvalue()
 
 
-def build_pqc_pdf(result: dict[str, Any], scan_id: int, target: str) -> bytes:
+def build_pqc_pdf(result: dict[str, Any], scan_id: int, target: str, company_name: str | None = None, company_logo_url: str | None = None) -> bytes:
     stream = BytesIO()
     doc = SimpleDocTemplate(stream, pagesize=landscape(A4), rightMargin=14*mm, leftMargin=14*mm, topMargin=14*mm, bottomMargin=14*mm)
     styles = getSampleStyleSheet()
@@ -153,9 +162,16 @@ def build_pqc_pdf(result: dict[str, Any], scan_id: int, target: str) -> bytes:
         Paragraph("discoEASM — Post-Quantum Readiness Report", styles["ReportTitle"]),
         Paragraph(f"Scan #{scan_id} · Target: {target}", styles["Normal"]),
         Paragraph(f"Generated: {datetime.now(timezone.utc).isoformat()}", styles["Normal"]),
+    ]
+    if company_name:
+        story.append(Paragraph(escape(company_name), styles["Heading2"]))
+    if company_logo_url:
+        safe_url = escape(company_logo_url, {'"': "&quot;"})
+        story.append(Paragraph(f'<link href="{safe_url}" color="#2563EB">Company logo</link>', styles["Normal"]))
+    story.extend([
         Spacer(1, 8*mm),
         Paragraph("Executive summary", styles["Heading2"]),
-    ]
+    ])
     summary_rows = [["Readiness metric", "Observed value"]] + [[k, str(v)] for k, v in _summary(result).items()]
     table = Table(summary_rows, colWidths=[72*mm, 175*mm], repeatRows=1)
     table.setStyle(TableStyle([
