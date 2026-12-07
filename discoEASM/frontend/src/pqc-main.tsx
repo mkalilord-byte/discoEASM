@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./pqc.css";
 
@@ -21,6 +21,91 @@ type Result = {
     cryptographic_inventory?: Record<string, unknown>;
   };
 };
+
+
+type PublicStatistics = {
+  collection_status: string;
+  period: string;
+  totals: {
+    attempts: number; completed: number; failed: number;
+    ready: number; near: number; far: number;
+    completion_rate_percent: number | null;
+    average_scan_duration_ms: number | null;
+  };
+  daily: Array<{ day: string; completed: number; ready: number; near: number; far: number }>;
+  updated_at: string | null;
+  retention_days: number;
+  privacy: { stores_target_or_ip: boolean; uses_analytics_cookies: boolean; individual_scan_history: boolean };
+};
+
+function PublicStatisticsSection() {
+  const [stats, setStats] = useState<PublicStatistics | null>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const response = await fetch("/api/public/pqc-statistics", { headers: { Accept: "application/json" } });
+        if (!response.ok) throw new Error("Statistics unavailable");
+        const data = await response.json() as PublicStatistics;
+        if (active) { setStats(data); setStatus("ready"); }
+      } catch {
+        if (active) setStatus("unavailable");
+      }
+    };
+    void load();
+    const refresh = window.setInterval(() => { void load(); }, 300000);
+    return () => { active = false; window.clearInterval(refresh); };
+  }, []);
+
+  const number = (value: number | null | undefined) =>
+    value == null ? "—" : new Intl.NumberFormat().format(value);
+  const duration = (value: number | null) =>
+    value == null ? "—" : value < 1000 ? `${value} ms` : `${(value / 1000).toFixed(1)} s`;
+  const maxDaily = Math.max(1, ...(stats?.daily.map(item => item.completed) ?? []));
+  const totals = stats?.totals;
+
+  return <section className="public-statistics" id="statistics" aria-labelledby="statistics-title">
+    <div className="statistics-heading">
+      <div><div className="eyebrow">COMMUNITY & TRANSPARENCY</div><h2 id="statistics-title">I'mPQCready in numbers</h2>
+        <p>Statistiche aggregate delle scansioni eseguite dal portale. Nessun dato relativo ai singoli target viene pubblicato.</p></div>
+      <span className={status === "ready" ? "statistics-status" : "statistics-status muted"}>{status === "ready" ? "LIVE DATA" : status === "loading" ? "LOADING" : "TEMPORARILY UNAVAILABLE"}</span>
+    </div>
+    {status === "unavailable" && <p className="statistics-message" role="status">Le statistiche non sono al momento disponibili. Riprova più tardi.</p>}
+    {status === "loading" && <p className="statistics-message" role="status">Caricamento dei dati aggregati…</p>}
+    {status === "ready" && totals && <>
+      <div className="statistics-grid">
+        <article className="stat-card"><span>Scansioni avviate</span><strong>{number(totals.attempts)}</strong><small>Dal momento in cui la raccolta è stata attivata</small></article>
+        <article className="stat-card"><span>Scansioni completate</span><strong>{number(totals.completed)}</strong><small>Tasso completamento: {totals.completion_rate_percent == null ? "—" : `${totals.completion_rate_percent}%`}</small></article>
+        <article className="stat-card"><span>Tempo medio</span><strong>{duration(totals.average_scan_duration_ms)}</strong><small>Solo scansioni completate</small></article>
+        <article className="stat-card"><span>Scansioni non completate</span><strong>{number(totals.failed)}</strong><small>Errori dopo l'avvio della scansione</small></article>
+      </div>
+      <div className="statistics-lower">
+        <article className="statistics-panel"><h3>Distribuzione dei verdict</h3>
+          <div className="verdict-stat"><span>READY</span><strong>{number(totals.ready)}</strong></div>
+          <div className="verdict-stat"><span>NEAR</span><strong>{number(totals.near)}</strong></div>
+          <div className="verdict-stat"><span>FAR</span><strong>{number(totals.far)}</strong></div>
+          <small>I conteggi includono esclusivamente assessment completati.</small>
+        </article>
+        <article className="statistics-panel"><h3>Scansioni completate · ultimi 30 giorni</h3>
+          {stats.daily.length === 0 ? <p className="statistics-empty">Nessun dato giornaliero disponibile.</p> :
+            <div className="daily-bars" role="img" aria-label="Grafico giornaliero delle scansioni completate negli ultimi 30 giorni">
+              {stats.daily.map(item => <div className="daily-bar-column" key={item.day} title={`${item.day}: ${item.completed} scansioni`}>
+                <span style={{ height: `${Math.max(3, item.completed / maxDaily * 100)}%` }} />
+              </div>)}
+            </div>}
+          <small>Ogni barra rappresenta un giorno UTC; i giorni senza scansioni non vengono memorizzati.</small>
+        </article>
+      </div>
+      <div className="statistics-footnote">
+        <span>Periodo: dall'attivazione della raccolta · Conservazione: {stats.retention_days} giorni</span>
+        <span>Ultimo aggiornamento: {stats.updated_at ? new Date(stats.updated_at).toLocaleString() : "Nessun dato ancora raccolto"}</span>
+      </div>
+      <p className="statistics-privacy">Privacy by design: nessun hostname o IP salvato, nessuna cronologia individuale, nessun cookie analytics. Le statistiche vengono aggiornate automaticamente ogni 5 minuti.</p>
+    </>}
+  </section>;
+}
 
 export function PqcApp() {
   const [target, setTarget] = useState("");
@@ -86,7 +171,7 @@ export function PqcApp() {
   ] : [];
 
   return <main className="pqc-shell">
-    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><span className="public-tag">PUBLIC ASSESSMENT</span></header>
+    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><a className="statistics-nav" href="#statistics">Statistics</a><span className="public-tag">PUBLIC ASSESSMENT</span></header>
     <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
       <h1>Quanto è pronto il tuo<br/><em>percorso verso il PQC?</em></h1>
@@ -145,6 +230,7 @@ export function PqcApp() {
       <details className="full-report"><summary>Report tecnico completo (JSON)</summary><pre>{pretty(result)}</pre></details>
       <p className="disclaimer">Valutazione esterna, non certificazione della PKI aziendale. Non può attestare governance delle CA, HSM, processi di emissione/revoca, inventario interno o piano di migrazione. Un handshake ibrido non rende PQC una catena di certificati classica.</p>
     </section>}
+    <PublicStatisticsSection />
     <section className="creator-section" aria-label="About the creator and support">
       <article className="creator-card">
         <div className="eyebrow">ABOUT THE CREATOR</div>
