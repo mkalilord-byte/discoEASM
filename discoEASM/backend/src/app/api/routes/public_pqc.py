@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from urllib.parse import urlsplit
 
 from fastapi import APIRouter, HTTPException
@@ -19,6 +20,7 @@ from app.scanning.ciphers import enumerate_tls12_ciphers
 from app.scanning.http import scan_https_headers
 from app.scanning.post_quantum import probe_tls13_negotiation, assess_pq_readiness
 from app.scanning.pqc_assessment import build_readiness_profiles
+from app.scanning.public_statistics import public_statistics, record_scan
 
 logger = logging.getLogger("pqc.portal")
 router = APIRouter(tags=["public-pqc"])
@@ -180,6 +182,16 @@ def _scan(host: str, port: int) -> dict:
     }
 
 
+@router.get("/api/public/pqc-statistics")
+async def public_pqc_statistics():
+    """Expose aggregate-only counters; no scan targets or client identifiers."""
+    try:
+        return public_statistics()
+    except (OSError, RuntimeError) as exc:
+        logger.exception("Public PQC statistics storage unavailable")
+        raise HTTPException(status_code=503, detail="Le statistiche non sono temporaneamente disponibili.") from exc
+
+
 @router.post("/api/public/pqc-readiness")
 async def public_pqc_readiness(payload: PublicReadinessRequest):
     try:
@@ -193,10 +205,25 @@ async def public_pqc_readiness(payload: PublicReadinessRequest):
     if _SCAN_LIMIT.locked():
         raise HTTPException(status_code=429, detail="Scanner occupato. Riprova tra poco.")
     async with _SCAN_LIMIT:
+        started = time.monotonic()
         try:
-            return await run_in_threadpool(_scan, host, port)
+            result = await run_in_threadpool(_scan, host, port)
+            try:
+                record_scan(outcome="completed", verdict=result.get("verdict"),
+                            duration_ms=int((time.monotonic() - started) * 1000))
+            except Exception:
+                logger.exception("Could not persist aggregate PQC scan statistics")
+            return result
         except (ScopeError, OSError, ValueError) as exc:
+            try:
+                record_scan(outcome="failed")
+            except Exception:
+                logger.exception("Could not persist failed PQC scan statistics")
             raise HTTPException(status_code=422, detail=f"Scansione non completata: {exc}") from exc
         except Exception as exc:
+            try:
+                record_scan(outcome="failed")
+            except Exception:
+                logger.exception("Could not persist failed PQC scan statistics")
             logger.exception("Unexpected public PQC scan failure")
             raise HTTPException(status_code=502, detail="Scansione non completata per un errore interno.") from exc
