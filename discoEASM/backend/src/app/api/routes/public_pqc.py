@@ -66,8 +66,12 @@ def classify_readiness(
     """Conservative, deterministic verdict based only on observed evidence."""
     reasons: list[str] = []
     trusted = certificate_trust == "valid"
-    pq_signature = pqc_certificate_signature == "pq_signature_observed"
-    pq_public_key = pqc_certificate_public_key == "pq_public_key_observed"
+    pq_signature = pqc_certificate_signature in (
+        "pq_signature_observed", "mixed_pq_and_classical_observed"
+    )
+    pq_public_key = pqc_certificate_public_key in (
+        "pq_public_key_observed", "mixed_pq_and_classical_observed"
+    )
 
     if not tls13:
         reasons.append("TLS 1.3 non è stato osservato.")
