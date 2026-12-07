@@ -58,13 +58,13 @@ def _html_document(scan: dict[str, Any], digest: str, generated: str) -> str:
     profiles = scan.get("readiness_profiles") if isinstance(scan.get("readiness_profiles"), dict) else {}
     dimensions = profiles.get("dimensions") if isinstance(profiles.get("dimensions"), dict) else {}
     profile_items = profiles.get("profiles") if isinstance(profiles.get("profiles"), dict) else {}
+    esc = lambda value: html.escape(str(value), quote=True)
     profile_rows = "".join(
         f"<tr><th>{esc(name.replace('_', ' ').title())}</th><td>{esc(item.get('status', 'unknown'))}</td><td>{esc(item.get('description', ''))}</td></tr>"
         for name, item in profile_items.items() if isinstance(item, dict)
     )
     findings = scan.get("findings") if isinstance(scan.get("findings"), list) else []
     reasons = scan.get("verdict_reasons") if isinstance(scan.get("verdict_reasons"), list) else []
-    esc = lambda value: html.escape(str(value), quote=True)
     rows = "".join(
         f"<tr><th>{esc(key.replace('_', ' ').title())}</th><td>{esc(value)}</td></tr>"
         for key, value in summary.items()
