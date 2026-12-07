@@ -171,7 +171,7 @@ export function PqcApp() {
   ] : [];
 
   return <main className="pqc-shell">
-    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="#methodology">Methodology</a><a href="#privacy">Privacy</a><a href="#security">Security</a><a href="#statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
+    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="#methodology">Methodology</a><a href="#knowledge">Knowledge</a><a href="#technical">Technical</a><a href="#privacy">Privacy</a><a href="#security">Security</a><a href="#statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
     <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
       <h1>Quanto è pronto il tuo<br/><em>percorso verso il PQC?</em></h1>
@@ -235,6 +235,52 @@ export function PqcApp() {
       <p className="disclaimer">Valutazione esterna, non certificazione della PKI aziendale. Non può attestare governance delle CA, HSM, processi di emissione/revoca, inventario interno o piano di migrazione. Un handshake ibrido non rende PQC una catena di certificati classica.</p>
     </section>}
     
+
+    <section className="info-section" id="knowledge" aria-labelledby="knowledge-title">
+      <div className="eyebrow">LEARN THE PQC TRANSITION</div>
+      <h2 id="knowledge-title">PQC Knowledge Center</h2>
+      <p className="info-lead">Una guida pratica per capire perché la crittografia post-quantistica è importante, quali standard stanno emergendo e cosa può (e non può) dirci un test TLS remoto.</p>
+      <div className="knowledge-grid">
+        <article className="knowledge-card"><span className="knowledge-index">01 / THE BASICS</span><h3>Cos'è la Post-Quantum Cryptography?</h3><p>La PQC comprende algoritmi progettati per resistere anche ad attacchi condotti con computer quantistici sufficientemente potenti. La transizione riguarda protocolli, certificati, applicazioni, dispositivi e processi di gestione delle chiavi: non basta aggiornare un singolo server.</p><p><strong>Da ricordare:</strong> la minaccia quantistica non rende vulnerabile oggi ogni sistema, ma richiede pianificazione anticipata, soprattutto per dati che devono restare riservati a lungo.</p></article>
+        <article className="knowledge-card"><span className="knowledge-index">02 / KEY ESTABLISHMENT</span><h3>ML-KEM: stabilire un segreto condiviso</h3><p>ML-KEM, standardizzato da NIST in FIPS 203 e derivato da CRYSTALS-Kyber, è un meccanismo di incapsulamento delle chiavi. Consente a due parti di ottenere un segreto condiviso su un canale pubblico. Non è una firma digitale e non sostituisce da solo certificati o autenticazione.</p><p><strong>Nel portale:</strong> cerchiamo evidenza di gruppi di key exchange TLS ibridi/PQC supportati dal runtime di test.</p></article>
+        <article className="knowledge-card"><span className="knowledge-index">03 / DIGITAL SIGNATURES</span><h3>ML-DSA e firme digitali</h3><p>ML-DSA, standardizzato in NIST FIPS 204 e derivato da CRYSTALS-Dilithium, è uno schema di firma digitale post-quantistico. Le firme servono a verificare autenticità e integrità; sono una funzione diversa dal key establishment.</p><p><strong>Nel portale:</strong> valutiamo separatamente gli schemi di firma negoziabili nel TLS handshake e gli algoritmi osservabili nei certificati presentati.</p></article>
+        <article className="knowledge-card"><span className="knowledge-index">04 / HASH-BASED SIGNATURES</span><h3>SLH-DSA e firme hash-based</h3><p>SLH-DSA, definito in NIST FIPS 205 e derivato da SPHINCS+, è una famiglia di firme digitali basate su hash. Offre un diverso insieme di compromessi rispetto a ML-DSA, inclusi dimensioni delle firme e prestazioni.</p><p><strong>Da ricordare:</strong> il supporto di uno standard non implica che sia già abilitato in ogni stack TLS o PKI.</p></article>
+        <article className="knowledge-card"><span className="knowledge-index">05 / HYBRID CRYPTOGRAPHY</span><h3>Perché usare un key exchange ibrido?</h3><p>Un approccio ibrido combina un meccanismo classico e uno post-quantistico nella derivazione del segreto. L'obiettivo è mantenere protezione anche se una delle componenti dovesse rivelarsi inadeguata, secondo la costruzione e il protocollo adottati.</p><p><strong>Da ricordare:</strong> un key exchange ibrido non rende automaticamente post-quantistici il certificato, la firma TLS o l'intera PKI.</p></article>
+        <article className="knowledge-card"><span className="knowledge-index">06 / MIGRATION</span><h3>Da dove iniziare la migrazione?</h3><p>Costruisci un inventario crittografico, individua i sistemi con lunga durata dei dati e le dipendenze esterne, valuta supporto e vincoli di interoperabilità, pianifica prove controllate e definisci un percorso di aggiornamento e rollback.</p><p><strong>Priorità:</strong> conoscere dove e perché usi la crittografia prima di scegliere algoritmi o date di sostituzione.</p></article>
+      </div>
+      <div className="info-callout"><strong>Un punto essenziale:</strong> TLS 1.3 non significa automaticamente PQC-ready. Versione del protocollo, key exchange, firma del handshake e algoritmi dei certificati sono dimensioni distinte e vanno valutate separatamente.</div>
+      <p className="reference-links">Standard ufficiali: <a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener noreferrer">FIPS 203 · ML-KEM</a> · <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener noreferrer">FIPS 204 · ML-DSA</a> · <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener noreferrer">FIPS 205 · SLH-DSA</a>.</p>
+    </section>
+    <section className="info-section" id="technical" aria-labelledby="technical-title">
+      <div className="eyebrow">UNDER THE HOOD</div>
+      <h2 id="technical-title">Technical Information</h2>
+      <p className="info-lead">I'mPQCready è un portale pubblico autonomo per l'assessment TLS/PQC. Questa panoramica descrive i componenti e le interfacce della versione corrente, senza confonderli con il prodotto discoEASM completo.</p>
+      <div className="info-grid">
+        <article className="info-card"><h3>Frontend</h3><p>Interfaccia React/TypeScript per invio del target, visualizzazione dei verdict e delle evidenze, consultazione dei profili e generazione dei report. Non richiede un account.</p></article>
+        <article className="info-card"><h3>Standalone API</h3><p>Servizio FastAPI dedicato al portale pubblico. Il deployment standalone è separato dai servizi autenticati e dalle dipendenze PostgreSQL/Redis/Celery del prodotto principale.</p></article>
+        <article className="info-card"><h3>Scanner engine</h3><p>Moduli Python separati per validazione del target e DNS, TLS/certificati, cipher TLS 1.2, HTTP headers, handshake TLS 1.3 e classificazione PQC.</p></article>
+        <article className="info-card"><h3>Aggregate statistics</h3><p>Archivio SQLite dedicato con soli contatori giornalieri e durate aggregate. Il volume persistente è necessario per conservare i dati tra sostituzioni del container.</p></article>
+      </div>
+      <h3>API pubbliche</h3>
+      <div className="technical-endpoints">
+        <article><span className="method-post">POST</span><code>/api/public/pqc-readiness</code><p>Avvia un assessment. Body JSON: <code>{"{ "target": "example.com", "port": 443 }"}</code>; la porta è opzionale. Accetta solo HTTPS e destinazioni pubbliche; non seguire redirect né inserire credenziali, path o query string.</p></article>
+        <article><span className="method-get">GET</span><code>/api/public/pqc-statistics</code><p>Restituisce statistiche aggregate giornaliere e totali. Non espone target, IP o cronologia individuale.</p></article>
+        <article><span className="method-post">POST</span><code>/api/public/pqc-readiness/report/pdf</code><p>Genera un report PDF a partire dal risultato dell'assessment fornito dal browser.</p></article>
+        <article><span className="method-post">POST</span><code>/api/public/pqc-readiness/report/html</code><p>Genera un report HTML a partire dal risultato dell'assessment fornito dal browser.</p></article>
+      </div>
+      <h3>Controlli e limiti tecnici</h3>
+      <ul>
+        <li>Solo HTTPS; validazione rigorosa di hostname/porta, risoluzione DNS e rifiuto di indirizzi privati, loopback, link-local, metadata e altri range special-use.</li>
+        <li>Limiti sul numero di indirizzi DNS e scansioni simultanee; i redirect non vengono seguiti.</li>
+        <li>Rate limiting e limiti alle richieste concorrenti devono essere applicati dal reverse proxy. Il firewall egress deve essere attivo nell'ambiente di produzione; i controlli applicativi da soli non sostituiscono una policy di rete.</li>
+        <li>Le prove TLS dipendono dalla versione e dalle capacità del runtime OpenSSL/provider. Un handshake candidato non riuscito è inconcludente, non prova l'assenza del supporto.</li>
+        <li>La catena dei certificati valutata è quella presentata dal peer; il portale non ricostruisce intermedi mancanti tramite AIA.</li>
+        <li>La scansione è un test remoto puntuale: load balancer e configurazioni multi-backend possono produrre risultati differenti tra connessioni.</li>
+      </ul>
+      <h3>Test e verificabilità</h3>
+      <p>Il repository include test automatici backend/frontend e un laboratorio TLS locale basato su server temporanei OpenSSL, certificati di test e trust store dedicato. Gli scenari coprono configurazioni classiche, ibride e PQC, oltre a casi di confine come certificati scaduti, CA non attendibili, hostname errato, intermedi mancanti e TLS 1.2-only. I test del laboratorio non richiedono scansioni di host Internet.</p>
+      <p className="reference-links"><a href="https://github.com/mkalilord-byte/discoEASM/tree/feature/pqc-readiness-portal" target="_blank" rel="noopener noreferrer">Codice sorgente · branch del portale</a> · <a href="https://github.com/mkalilord-byte/discoEASM/actions" target="_blank" rel="noopener noreferrer">Workflow CI</a> · <a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">TLS 1.3 RFC 8446</a>.</p>
+    </section>
     <section className="info-section" id="methodology" aria-labelledby="methodology-title">
       <div className="eyebrow">ASSESSMENT TRANSPARENCY</div>
       <h2 id="methodology-title">Methodology</h2>
