@@ -23,10 +23,13 @@ RUN python -m pip install --no-cache-dir --upgrade pip && \
     python -m pip install --no-cache-dir \
       "fastapi>=0.115,<1.0" \
       "uvicorn[standard]>=0.30,<1.0" \
-      "cryptography>=45,<47"
+      "cryptography>=45,<47" \\
+      "reportlab>=4.2,<5"
 
 COPY discoEASM/backend/src/app/scanning/ /app/app/scanning/
 COPY discoEASM/backend/src/app/api/routes/public_pqc.py /app/app/api/routes/public_pqc.py
+COPY discoEASM/backend/src/app/api/routes/pqc_reports.py /app/app/api/routes/pqc_reports.py
+COPY discoEASM/backend/src/app/scanning/pqc_assessment.py /app/app/scanning/pqc_assessment.py
 RUN mkdir -p /app/app/__pycache__ /app/app/api /app/app/api/routes /app/static /tmp/pqc && \
     touch /app/app/__init__.py /app/app/api/__init__.py /app/app/api/routes/__init__.py /app/app/scanning/__init__.py && \
     chown -R 10001:10001 /app /tmp/pqc
