@@ -16,7 +16,7 @@ type Result = {
   scanned_at?: string;
 };
 
-function App() {
+export function PqcApp() {
   const [target, setTarget] = useState("");
   const [port, setPort] = useState("");
   const [result, setResult] = useState<Result | null>(null);
@@ -94,4 +94,5 @@ function App() {
     <footer>discoEASM · External PQC posture assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
   </main>;
 }
-createRoot(document.getElementById("pqc-root")!).render(<App />);
+const rootElement = document.getElementById("pqc-root");
+if (rootElement) createRoot(rootElement).render(<PqcApp />);
