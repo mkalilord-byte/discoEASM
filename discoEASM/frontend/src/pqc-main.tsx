@@ -145,6 +145,23 @@ export function PqcApp() {
       <details className="full-report"><summary>Report tecnico completo (JSON)</summary><pre>{pretty(result)}</pre></details>
       <p className="disclaimer">Valutazione esterna, non certificazione della PKI aziendale. Non può attestare governance delle CA, HSM, processi di emissione/revoca, inventario interno o piano di migrazione. Un handshake ibrido non rende PQC una catena di certificati classica.</p>
     </section>}
+    <section className="creator-section" aria-label="About the creator and support">
+      <article className="creator-card">
+        <div className="eyebrow">ABOUT THE CREATOR</div>
+        <h3>Mauro Scozzafava</h3>
+        <p>I'm the creator of I'mPQCready, an independent project focused on Post-Quantum Cryptography readiness.</p>
+        <p>I'm interested in cybersecurity, infrastructure security and the evolution of cryptography.</p>
+        <p>I built this portal to make PQC readiness easier to understand through practical TLS and certificate assessments.</p>
+        <p>My goal is to help make the transition to post-quantum security more visible and approachable.</p>
+        <a className="profile-link" href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">Connect on LinkedIn ↗</a>
+      </article>
+      <aside className="support-card">
+        <div className="eyebrow">SUPPORT THE PROJECT</div>
+        <h3>Found this useful?</h3>
+        <p>If I'mPQCready helps you, you can support its development with a coffee. Every contribution is appreciated.</p>
+        <a className="kofi-button" href="https://ko-fi.com/mauroscozzafava" target="_blank" rel="noopener noreferrer">☕ Support on Ko-fi</a>
+      </aside>
+    </section>
     <footer><strong>I'mPQCready</strong> · Independent Post-Quantum Readiness Assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
   </main>;
 }
