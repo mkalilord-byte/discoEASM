@@ -3,6 +3,9 @@ from __future__ import annotations
 import ipaddress
 import socket
 import ssl
+import re
+import shutil
+import subprocess
 from datetime import datetime, timezone
 from app.scanning.scope import resolve_public_addresses
 from app.scanning.certificates import parse_certificate_chain, certificate_security_findings
@@ -24,6 +27,36 @@ def _is_ip(host: str) -> bool:
         return True
     except ValueError:
         return False
+
+def _openssl_peer_chain(host: str, address: str, port: int, timeout: float) -> list[bytes]:
+    """Fetch the peer-presented PEM chain while pinning OpenSSL to a resolved IP."""
+    binary = shutil.which("openssl")
+    if not binary:
+        return []
+    endpoint = f"[{address}]:{port}" if ":" in address else f"{address}:{port}"
+    command = [binary, "s_client", "-connect", endpoint, "-showcerts"]
+    if not _is_ip(host):
+        command.extend(["-servername", host])
+    try:
+        result = subprocess.run(
+            command, input=b"", capture_output=True, timeout=timeout, check=False
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    output = result.stdout + b"\\n" + result.stderr
+    pem_blocks = re.findall(
+        rb"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----",
+        output,
+        flags=re.DOTALL,
+    )
+    chain = []
+    for pem in pem_blocks:
+        try:
+            chain.append(ssl.PEM_cert_to_DER_cert(pem.decode("ascii")))
+        except (UnicodeDecodeError, ValueError):
+            return []
+    return chain
+
 
 def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_addresses: bool = False, max_addresses: int | None = None) -> dict:
     if not 1 <= port <= 65535:
@@ -85,6 +118,19 @@ def scan_tls_posture(host: str, port: int, timeout: float = 4.0, allow_private_a
             # A failed handshake cannot distinguish disabled protocol from network,
             # cipher-policy, middlebox, or server-side negotiation failures.
             protocols.append({"version": label, "supported": None, "status": "inconclusive", "reason": "handshake_failed", "probe_errors": version_errors})
+    # Python/OpenSSL builds that expose only the leaf through SSLSocket can
+    # retrieve the peer's presented chain with s_client. The second connection
+    # is pinned to a previously validated address and accepted only if its leaf
+    # is byte-identical to the certificate from the primary TLS probe.
+    if certificate and len(certificate_chain) <= 1:
+        for address in addresses[:2] if max_addresses is not None else addresses:
+            candidate_chain = _openssl_peer_chain(
+                host, address, port, timeout=min(timeout, 3.0)
+            )
+            if len(candidate_chain) > 1 and candidate_chain[0] == certificate:
+                certificate_chain = candidate_chain
+                break
+
     supported = [item["version"] for item in protocols if item.get("supported") is True]
     findings = []
     for old in ("TLSv1.0", "TLSv1.1"):
