@@ -264,7 +264,7 @@ def _probe_dimension(
         "catalog_count": len(candidates),
         "catalog_complete": all(item["status"] != "not_testable" for item in results),
         "addresses_tested": bounded_addresses,
-        "address_limit": 4,
+        "address_limit": 2,
         "parallel_workers": 8,
     }
 
