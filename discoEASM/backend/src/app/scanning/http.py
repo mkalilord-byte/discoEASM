@@ -23,7 +23,11 @@ def _probe(address: str, host: str, port: int, timeout: float, verify: bool, met
     finally: tls.close()
 
 def scan_https_headers(host: str, port: int = 443, timeout: float = 4.0, allow_private_addresses: bool = False, max_addresses: int | None = None) -> dict:
-    addresses = resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
+    addresses = (
+        resolve_public_addresses(host, allow_private_addresses)
+        if max_addresses is None
+        else resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
+    )
     observation = None; trust_error = None
     for address in addresses:
         try:
