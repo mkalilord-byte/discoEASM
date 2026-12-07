@@ -86,7 +86,7 @@ export function PqcApp() {
   ] : [];
 
   return <main className="pqc-shell">
-    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I’mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><span className="public-tag">PUBLIC ASSESSMENT</span></header>
+    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><span className="public-tag">PUBLIC ASSESSMENT</span></header>
     <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
       <h1>Quanto è pronto il tuo<br/><em>percorso verso il PQC?</em></h1>
@@ -145,7 +145,7 @@ export function PqcApp() {
       <details className="full-report"><summary>Report tecnico completo (JSON)</summary><pre>{pretty(result)}</pre></details>
       <p className="disclaimer">Valutazione esterna, non certificazione della PKI aziendale. Non può attestare governance delle CA, HSM, processi di emissione/revoca, inventario interno o piano di migrazione. Un handshake ibrido non rende PQC una catena di certificati classica.</p>
     </section>}
-    <footer><strong>I’mPQCready</strong> · Independent Post-Quantum Readiness Assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
+    <footer><strong>I'mPQCready</strong> · Independent Post-Quantum Readiness Assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
   </main>;
 }
 const rootElement = document.getElementById("pqc-root");
