@@ -18,16 +18,16 @@ Aprire `http://localhost:8000/`. Health check: `/healthz`.
 1. Sostituire `pqc.example.com` con il DNS reale nei due Ingress.
 2. Creare il secret TLS `pqc-portal-tls` (o predisporre cert-manager).
 3. Pubblicare l'immagine in GHCR con il tag `pqc-portal` oppure modificare l'immagine nel manifest.
-4. Verificare che il cluster utilizzi Cilium e supporti `CiliumNetworkPolicy`.
-5. Applicare: `kubectl apply -f discoEASM/pqc-portal/k8s/standalone.yaml`.
+4. Verificare che Traefik CRDs siano installate e che Cilium sia il CNI/policy engine attivo.
+5. Applicare: `kubectl apply -k discoEASM/pqc-portal/k8s`.
 
 Il namespace e il servizio sono indipendenti da PostgreSQL, Redis, Celery, JWT e dagli altri deployment discoEASM.
 
 ## Anti-abuso e confini di rete
 
-- Il rate limit HTTP è applicato da ingress-nginx alla sola API: 1 richiesta/s per IP, burst 2 e 2 connessioni. Le repliche applicative non mantengono contatori locali.
-- Perché il contatore NGINX sia condiviso tra tutte le repliche dell'app, mantenere il controller ingress-nginx a **una replica**. Se si scala il controller, spostare il rate limit su un WAF/API gateway con contatori condivisi (ad esempio regola WAF Cloudflare) prima di aumentare le repliche.
-- Configurare il controller per preservare l'IP client reale e fidarsi solo dei proxy/LB a monte. Non esporre direttamente il Service o la porta 8000.
+- Il rate limit HTTP è applicato da Traefik alla sola API: 1 richiesta/s per IP, burst 2 e massimo 2 richieste simultanee. Le repliche applicative non mantengono contatori locali.
+- Perché il contatore Traefik sia condiviso tra tutte le repliche applicative, mantenere il controller Traefik a **una replica**. Se si scala Traefik, spostare il rate limit su un WAF/API gateway con contatori condivisi (ad esempio una regola WAF Cloudflare) prima di aumentare le repliche.
+- Configurare Traefik per preservare l'IP client reale e fidarsi solo dei proxy/LB a monte. Non esporre direttamente il Service o la porta 8000.
 - La CiliumNetworkPolicy consente DNS verso CoreDNS e TCP soltanto verso CIDR globali, escludendo reti private, loopback, link-local, metadata e range special-use; UDP applicativo è negato.
 - Le sonde rifiutano risposte DNS che contengono indirizzi non globali e i redirect HTTP non vengono seguiti.
 - Non usare questa policy come sostituto del controllo SSRF applicativo: entrambi i livelli sono richiesti.
