@@ -12,6 +12,7 @@ def enumerate_tls12_ciphers(host: str, port: int, timeout: float = 3.0, allow_pr
         if max_addresses is None
         else resolve_public_addresses(host, allow_private_addresses, max_addresses=max_addresses)
     )
+    addresses = addresses[:2]
     catalog_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     try:
         catalog_context.set_ciphers("ALL:@SECLEVEL=0")
