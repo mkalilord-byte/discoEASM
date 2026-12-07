@@ -10,3 +10,15 @@
 .brand-subtitle{font:10px 'DM Mono';letter-spacing:.13em;color:#8fa3bb;padding-left:16px;border-left:1px solid #304158}
 footer strong{color:#d9e7f6}
 @media(max-width:680px){.pqc-header{gap:10px}.brand-lockup img{width:36px;height:36px}.brand-name{font-size:18px}.brand-subtitle{display:none}.public-tag{font-size:9px;padding:6px 8px}}
+
+/* Creator profile and project support */
+.creator-section{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin:0 auto 34px}
+.creator-card,.support-card{border:1px solid #29394e;background:#111c2c;border-radius:12px;padding:24px}
+.creator-card h3,.support-card h3{margin:10px 0 12px;font-size:20px;letter-spacing:-.03em}
+.creator-card p,.support-card p{color:#a7b3c5;font-size:13px;line-height:1.75;margin:8px 0}
+.profile-link{display:inline-block;margin-top:12px;color:#39d9dc;font-size:12px;font-weight:800;text-decoration:none}
+.profile-link:hover{text-decoration:underline}
+.support-card{background:linear-gradient(145deg,#17291f,#111c2c);border-color:#40532c}
+.kofi-button{display:inline-flex;align-items:center;justify-content:center;margin-top:12px;padding:12px 17px;border-radius:8px;background:#c9f36a;color:#111a27;font-size:12px;font-weight:800;text-decoration:none;transition:transform .15s ease,filter .15s ease}
+.kofi-button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+@media(max-width:680px){.creator-section{grid-template-columns:1fr}.creator-card,.support-card{padding:20px}}
