@@ -237,7 +237,7 @@ def _probe_dimension(
     local_names: set[str] | None = None, trace: bool = False,
 ) -> dict[str, Any]:
     # Bound scan cost for hosts with large DNS pools; probe candidates concurrently.
-    bounded_addresses = addresses[:4]
+    bounded_addresses = addresses[:2]
     def probe_candidate(candidate: str) -> dict[str, Any]:
         if local_names is not None and candidate not in local_names:
             return {"candidate": candidate, "status": "not_testable", "supported": None,
