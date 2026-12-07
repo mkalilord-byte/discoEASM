@@ -118,6 +118,11 @@ export function PqcApp() {
         <button type="button" onClick={() => exportReport("pdf")} disabled={exporting !== null}>{exporting === "pdf" ? "GENERAZIONE PDF…" : "↓ PDF"}</button>
         <button type="button" className="secondary" onClick={() => exportReport("html")} disabled={exporting !== null}>{exporting === "html" ? "GENERAZIONE HTML…" : "↓ HTML"}</button>
       </div>
+      {result.readiness_profiles?.profiles && <><h3>Profili di readiness</h3>
+        <div className="check-grid">{Object.entries(result.readiness_profiles.profiles).map(([name, item]) =>
+          <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{item.status}</strong><small>{item.description}</small></article>
+        )}</div>
+      </>}
       {result.readiness_profiles?.dimensions && <><h3>Readiness per dimensione</h3>
         <div className="check-grid">{Object.entries(result.readiness_profiles.dimensions).map(([name, item]) =>
           <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{item.status}</strong><small>{item.evidence.join(" · ")}</small></article>
