@@ -16,6 +16,8 @@ class ProfileUpdate(BaseModel):
 
     display_name: str | None = Field(default=None, max_length=160)
     avatar_url: str | None = Field(default=None, max_length=2048)
+    company_logo_url: str | None = Field(default=None, max_length=2048)
+    include_logo_in_reports: bool = False
     company: str | None = Field(default=None, max_length=160)
     job_title: str | None = Field(default=None, max_length=160)
     linkedin_url: str | None = Field(default=None, max_length=2048)
@@ -24,7 +26,7 @@ class ProfileUpdate(BaseModel):
     bio: str | None = Field(default=None, max_length=1000)
     website_url: str | None = Field(default=None, max_length=2048)
 
-    @field_validator("avatar_url", "linkedin_url", "website_url")
+    @field_validator("avatar_url", "company_logo_url", "linkedin_url", "website_url")
     @classmethod
     def validate_https_url(cls, value: str | None) -> str | None:
         if value in (None, ""):
@@ -43,6 +45,8 @@ def profile_payload(user: User) -> dict:
         "group_id": user.group_id,
         "display_name": user.display_name,
         "avatar_url": user.avatar_url,
+        "company_logo_url": user.company_logo_url,
+        "include_logo_in_reports": user.include_logo_in_reports,
         "company": user.company,
         "job_title": user.job_title,
         "linkedin_url": user.linkedin_url,
