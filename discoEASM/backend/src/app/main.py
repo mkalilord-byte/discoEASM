@@ -5,6 +5,7 @@ from app.api.routes.auth import router as auth_router
 from app.api.routes.assets import router as assets_router
 from app.api.routes.scans import router as scans_router
 from app.api.routes.admin import router as admin_router
+from app.api.routes.profile import router as profile_router
 from app.core.config import settings
 
 def create_app() -> FastAPI:
@@ -15,5 +16,6 @@ def create_app() -> FastAPI:
     app.include_router(assets_router, prefix=settings.api_prefix)
     app.include_router(scans_router, prefix=settings.api_prefix)
     app.include_router(admin_router, prefix=settings.api_prefix)
+    app.include_router(profile_router, prefix=settings.api_prefix)
     return app
 app = create_app()
