@@ -23,7 +23,7 @@ RUN python -m pip install --no-cache-dir --upgrade pip && \
     python -m pip install --no-cache-dir \
       "fastapi>=0.115,<1.0" \
       "uvicorn[standard]>=0.30,<1.0" \
-      "cryptography>=45,<47" \\
+      "cryptography>=45,<47" \
       "reportlab>=4.2,<5"
 
 COPY discoEASM/backend/src/app/scanning/ /app/app/scanning/
