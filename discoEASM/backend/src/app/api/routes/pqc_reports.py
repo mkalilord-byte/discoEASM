@@ -57,6 +57,11 @@ def _html_document(scan: dict[str, Any], digest: str, generated: str) -> str:
     summary = scan.get("summary") if isinstance(scan.get("summary"), dict) else {}
     profiles = scan.get("readiness_profiles") if isinstance(scan.get("readiness_profiles"), dict) else {}
     dimensions = profiles.get("dimensions") if isinstance(profiles.get("dimensions"), dict) else {}
+    profile_items = profiles.get("profiles") if isinstance(profiles.get("profiles"), dict) else {}
+    profile_rows = "".join(
+        f"<tr><th>{esc(name.replace('_', ' ').title())}</th><td>{esc(item.get('status', 'unknown'))}</td><td>{esc(item.get('description', ''))}</td></tr>"
+        for name, item in profile_items.items() if isinstance(item, dict)
+    )
     findings = scan.get("findings") if isinstance(scan.get("findings"), list) else []
     reasons = scan.get("verdict_reasons") if isinstance(scan.get("verdict_reasons"), list) else []
     esc = lambda value: html.escape(str(value), quote=True)
@@ -91,7 +96,8 @@ pre{{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);padding
 <p>{esc(display_host)} · Port {esc(scan.get('target', {}).get('port', '443'))}</p>
 <div class="verdict">{esc(verdict)}</div><p class="meta">Scanned: {esc(scan.get('scanned_at', 'unknown'))} · Report generated: {esc(generated)}</p></header>
 <section><h2>Executive summary</h2><table>{rows}</table><h3>Verdict rationale</h3><ul>{reason_items}</ul></section>
-<section><h2>Readiness profiles</h2><table><tr><th>Dimension</th><th>Status</th><th>Evidence</th></tr>{dimension_rows}</table></section>
+<section><h2>Readiness profiles</h2><table><tr><th>Profile</th><th>Status</th><th>Meaning</th></tr>{profile_rows}</table>
+<table><tr><th>Dimension</th><th>Status</th><th>Evidence</th></tr>{dimension_rows}</table></section>
 <section><h2>Findings</h2><ul>{finding_items}</ul></section>
 <section><h2>Technical evidence</h2><details open><summary>Full machine-readable scan result</summary><pre>{raw_json}</pre></details></section>
 <section class="notice"><strong>Assessment limitations.</strong> This report records a point-in-time external assessment. It is not a certification or attestation of internal PKI, CA governance, HSM controls, issuance/revocation processes or crypto agility. Failed probes are not proof of algorithm absence. A hybrid key exchange does not make classical certificate signatures or public keys post-quantum.</section>
@@ -126,6 +132,13 @@ def _pdf_document(scan: dict[str, Any], digest: str, generated: str) -> bytes:
     for reason in scan.get("verdict_reasons", []):
         story.append(Paragraph("• " + escape(str(reason)), styles["BodyText"]))
     profiles = scan.get("readiness_profiles") if isinstance(scan.get("readiness_profiles"), dict) else {}
+    profile_items = profiles.get("profiles") if isinstance(profiles.get("profiles"), dict) else {}
+    if profile_items:
+        story.append(Paragraph("Readiness profiles", styles["Section"]))
+        for name, item in profile_items.items():
+            if isinstance(item, dict):
+                story.append(Paragraph(f"<b>{escape(name.replace('_', ' ').title())}: {escape(str(item.get('status', 'unknown')))}</b>", styles["BodyText"]))
+                story.append(Paragraph(escape(str(item.get("description", ""))), styles["Small"]))
     dimensions = profiles.get("dimensions") if isinstance(profiles.get("dimensions"), dict) else {}
     if dimensions:
         story.append(Paragraph("Readiness dimensions", styles["Section"]))
