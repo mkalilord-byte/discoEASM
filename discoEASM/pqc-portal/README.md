@@ -1,4 +1,4 @@
-# I’mPQCready — PQC Readiness Portal (standalone)
+# I'mPQCready — PQC Readiness Portal (standalone)
 
 Servizio autonomo per l'assessment esterno TLS/PQC. Non avvia l'applicazione discoEASM completa e non richiede autenticazione, PostgreSQL, Redis o Celery.
 
