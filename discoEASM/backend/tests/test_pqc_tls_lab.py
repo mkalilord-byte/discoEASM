@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import socket
@@ -170,10 +169,10 @@ def test_real_tls_endpoints_produce_expected_readiness(
         group, sigalg, trust_file = "X25519", "rsa_pss_rsae_sha256", tls_lab["root"]
     elif scenario == "hybrid_classical_pki":
         cert, key, chain = tls_lab["classical_cert"], tls_lab["classical_key"], tls_lab["root"]
-        group, sigalg, trust_file = "X25519MLKEM768", "rsa_pss_rsae_sha256", tls_lab["root"]
+        group, sigalg, trust_file = "X25519MLKEM768:X25519", "rsa_pss_rsae_sha256", tls_lab["root"]
     elif scenario == "mixed_pqc_leaf_classical_ca":
         cert, key, chain = tls_lab["mixed_cert"], tls_lab["mixed_key"], tls_lab["root"]
-        group, sigalg, trust_file = "X25519MLKEM768", "mldsa65", tls_lab["root"]
+        group, sigalg, trust_file = "X25519MLKEM768:X25519", "mldsa65", tls_lab["root"]
     else:
         cert, key, chain = tls_lab["pq_cert"], tls_lab["pq_key"], None
         group, sigalg, trust_file = "X25519MLKEM768", "mldsa65", tls_lab["pq_cert"]
