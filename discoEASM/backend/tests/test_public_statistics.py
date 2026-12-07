@@ -8,6 +8,9 @@ from app.scanning.public_statistics import public_statistics, record_scan
 def test_public_statistics_are_aggregate_only_and_count_real_events(monkeypatch, tmp_path):
     monkeypatch.setenv("PQC_STATS_DB_PATH", str(tmp_path / "stats.sqlite3"))
 
+    for _ in range(4):
+        record_scan(outcome="started")
+
     record_scan(outcome="completed", verdict="ready", duration_ms=1200)
     record_scan(outcome="completed", verdict="near", duration_ms=800)
     record_scan(outcome="completed", verdict="far", duration_ms=2000)
