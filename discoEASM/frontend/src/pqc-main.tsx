@@ -187,7 +187,7 @@ export function PqcApp() {
       </form>
       <div className="scan-privacy-note" role="note">
         <span aria-hidden="true">⌑</span>
-        <p><strong>La tua privacy è una priorità.</strong> Non salviamo né registriamo gli URL o gli hostname che invii per la scansione. Il target viene utilizzato temporaneamente per eseguire l'analisi; conserviamo soltanto statistiche aggregate e anonime, senza riferimenti ai sistemi analizzati.</p>
+        <p><strong>La tua privacy è una priorità.</strong> Non memorizziamo gli URL o gli hostname nei database e nelle statistiche dell'applicazione. Il target viene elaborato temporaneamente per eseguire l'analisi; conserviamo soltanto statistiche aggregate, senza riferimenti ai sistemi analizzati. I provider infrastrutturali possono trattare metadati di connessione secondo le proprie policy: consulta la nostra <a href="#privacy">Privacy Policy</a>.</p>
       </div>
       {busy && <div className="progress"><span/> Verifica protocolli, certificato e negoziazione PQC…</div>}
       {error && <div className="error">{error}</div>}
