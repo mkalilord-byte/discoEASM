@@ -171,7 +171,7 @@ export function PqcApp() {
   ] : [];
 
   return <main className="pqc-shell">
-    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><a className="statistics-nav" href="#statistics">Statistics</a><span className="public-tag">PUBLIC ASSESSMENT</span></header>
+    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="#methodology">Methodology</a><a href="#privacy">Privacy</a><a href="#security">Security</a><a href="#statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
     <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
       <h1>Quanto è pronto il tuo<br/><em>percorso verso il PQC?</em></h1>
@@ -234,6 +234,83 @@ export function PqcApp() {
       <details className="full-report"><summary>Report tecnico completo (JSON)</summary><pre>{pretty(result)}</pre></details>
       <p className="disclaimer">Valutazione esterna, non certificazione della PKI aziendale. Non può attestare governance delle CA, HSM, processi di emissione/revoca, inventario interno o piano di migrazione. Un handshake ibrido non rende PQC una catena di certificati classica.</p>
     </section>}
+    
+    <section className="info-section" id="methodology" aria-labelledby="methodology-title">
+      <div className="eyebrow">ASSESSMENT TRANSPARENCY</div>
+      <h2 id="methodology-title">Methodology</h2>
+      <p className="info-lead">I'mPQCready esegue un assessment tecnico esterno dell'endpoint HTTPS indicato. Il risultato descrive le evidenze osservabili durante i test, nel momento in cui vengono eseguiti: non è una certificazione e non rappresenta un audit completo dell'organizzazione.</p>
+      <div className="info-grid">
+        <article className="info-card"><h3>1 · TLS e trust</h3><p>Verifichiamo la raggiungibilità HTTPS, i protocolli TLS negoziabili, la validità della catena presentata, la corrispondenza del nome host e alcuni parametri TLS/HTTP osservabili dall'esterno.</p></article>
+        <article className="info-card"><h3>2 · Key exchange</h3><p>Proviamo gruppi TLS 1.3 candidati, offrendo ciascun gruppo in handshake isolati. Un handshake ibrido completato è evidenza positiva di compatibilità per quel test, non una garanzia per ogni client o percorso produttivo.</p></article>
+        <article className="info-card"><h3>3 · Firma TLS</h3><p>Verifichiamo la compatibilità con gli schemi di firma PQC candidati tramite handshake separati. La capacità osservata non dimostra che ogni client o ogni connessione di produzione selezioni sempre quello schema.</p></article>
+        <article className="info-card"><h3>4 · Certificati e PKI visibile</h3><p>Classifichiamo gli algoritmi di chiave pubblica e le firme dei certificati che il server presenta. La catena osservata può essere incompleta e non equivale a un inventario di tutte le CA o dei certificati dell'organizzazione.</p></article>
+      </div>
+      <h3>Come interpretare i verdict</h3>
+      <div className="verdict-explainer">
+        <article><strong className="ready-text">READY</strong><p>TLS 1.3 e trust validi, key exchange ibrido/PQC e schema di firma PQC negoziati con successo, più evidenza di chiave pubblica e firma PQC nella catena presentata. Per il profilo più rigoroso, consultare anche <em>strict_full_pqc</em>.</p></article>
+        <article><strong className="near-text">NEAR</strong><p>TLS 1.3 e trust validi, con almeno un segnale PQC positivo, ma senza tutte le evidenze richieste per READY. La catena può contenere elementi classici e PQC.</p></article>
+        <article><strong className="far-text">FAR</strong><p>I prerequisiti fondamentali o i segnali PQC richiesti non sono stati dimostrati. FAR descrive l'evidenza raccolta, non prova automaticamente che il sistema non supporti alcuna funzionalità PQC.</p></article>
+      </div>
+      <div className="info-callout"><strong>Attenzione ai risultati inconcludenti.</strong> Un handshake candidato fallito non prova l'assenza del supporto: può dipendere dalla versione/provider OpenSSL dello scanner, da middlebox, routing o comportamento di rete. Le dimensioni <em>inconclusive</em>, <em>not_observed</em> e <em>not_assessed</em> non sono intercambiabili.</div>
+      <h3>Due prospettive complementari</h3>
+      <p><strong>external_endpoint</strong> riporta il verdict complessivo conservativo dell'endpoint. <strong>strict_full_pqc</strong> applica un requisito più severo: oltre a TLS 1.3, trust, key exchange e firma PQC, richiede che le firme e le chiavi pubbliche classificate nella catena presentata siano PQC senza elementi classici o sconosciuti. Un endpoint può quindi avere un verdict esterno READY e non soddisfare il profilo strict se la catena è mista.</p>
+      <h3>Limiti dell'assessment</h3>
+      <ul>
+        <li>È un test remoto e puntuale: un bilanciatore può instradare connessioni successive verso backend differenti.</li>
+        <li>Non verifica CA interne, HSM, generazione e custodia delle chiavi, processi di emissione/revoca, firmware, codice applicativo o dati cifrati a riposo.</li>
+        <li>Non valuta l'intero inventario crittografico né la crypto-agility organizzativa o il piano di migrazione.</li>
+        <li>La visibilità della catena dipende dai certificati effettivamente presentati dal peer; certificati intermedi o radice non inviati non vengono presunti.</li>
+        <li>Le capacità dipendono anche dal runtime crittografico dello scanner. Le primitive e gli standard PQC considerati includono ML-KEM (FIPS 203), ML-DSA (FIPS 204) e SLH-DSA (FIPS 205).</li>
+      </ul>
+      <p className="reference-links">Riferimenti: <a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener noreferrer">NIST FIPS 203</a> · <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener noreferrer">NIST FIPS 204</a> · <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener noreferrer">NIST FIPS 205</a> · <a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">TLS 1.3 — RFC 8446</a>.</p>
+    </section>
+
+    <section className="info-section" id="privacy" aria-labelledby="privacy-title">
+      <div className="eyebrow">DATA MINIMIZATION</div>
+      <h2 id="privacy-title">Privacy Policy</h2>
+      <p className="info-lead">Il portale è progettato per eseguire verifiche senza creare una cronologia pubblica o applicativa dei target scansionati. Questa pagina descrive il trattamento effettuato dall'applicazione; i servizi infrastrutturali esterni hanno proprie politiche e responsabilità.</p>
+      <div className="info-callout"><strong>Target delle scansioni.</strong> L'applicazione non salva hostname o URL nel database delle statistiche e non crea record individuali delle scansioni. Il target viene elaborato temporaneamente per risolvere il nome e stabilire le connessioni di test; i dettagli del risultato sono restituiti al browser che ha richiesto la scansione. Non inviare dati personali, credenziali o URL contenenti token.</div>
+      <h3>Dati trattati</h3>
+      <ul>
+        <li><strong>Target e dati tecnici di connessione:</strong> hostname, porta e indirizzi IP risolti sono necessari per eseguire la verifica e vengono usati transitoriamente dal processo di scansione. Non sono inseriti nelle statistiche aggregate.</li>
+        <li><strong>Statistiche aggregate:</strong> il portale conserva contatori giornalieri di scansioni avviate, completate e non completate, distribuzione READY/NEAR/FAR e totali/durata delle scansioni completate. Non includono hostname, URL, IP, user-agent o cronologia per singolo utente.</li>
+        <li><strong>Dati restituiti al browser:</strong> il risultato contiene il target e le evidenze tecniche per consentire all'utente di consultare ed esportare il proprio report. Il browser gestisce localmente la visualizzazione e il download.</li>
+        <li><strong>Metadati infrastrutturali:</strong> provider di hosting, DNS, CDN, reverse proxy e rete possono trattare indirizzi IP client, timestamp e metadati di connessione secondo le proprie configurazioni e informative.</li>
+      </ul>
+      <h3>Conservazione e analytics</h3>
+      <p>Le statistiche aggregate giornaliere sono conservate per un massimo configurato di 400 giorni. La dashboard pubblica mostra gli ultimi 30 giorni. La raccolta inizia con l'attivazione della relativa versione del portale e non ricostruisce dati precedenti. Il portale non usa cookie di analytics e non misura visite o visitatori tramite questa funzione.</p>
+      <h3>Log e fornitori</h3>
+      <p>I log operativi sono destinati alla diagnosi e alla sicurezza del servizio. La configurazione di produzione deve evitare il logging dei body delle richieste di scansione e deve limitare i dati identificativi nei log. I provider esterni possono applicare log e retention indipendenti: consulta le loro informative e le impostazioni del servizio prima di utilizzare il portale in produzione.</p>
+      <h3>Uso responsabile</h3>
+      <p>Scansiona soltanto sistemi per i quali hai autorizzazione. Non inserire credenziali, query string, token, dati personali o informazioni riservate. Non usare il portale per sottoporre a test sistemi di terzi senza consenso.</p>
+      <h3>Contatti e aggiornamenti</h3>
+      <p>Per domande sul progetto o richieste relative alla privacy, contatta il creatore tramite <a href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">LinkedIn</a>. Questa informativa dovrà essere aggiornata con i dati effettivi del titolare, i recapiti dedicati, i provider scelti, le basi giuridiche e gli eventuali trasferimenti prima del lancio pubblico. Non sostituisce una verifica legale GDPR.</p>
+      <p className="policy-date">Informativa del progetto · Ultimo aggiornamento: dicembre 2026</p>
+    </section>
+
+    <section className="info-section" id="security" aria-labelledby="security-title">
+      <div className="eyebrow">SECURITY & RESPONSIBLE USE</div>
+      <h2 id="security-title">Security & Responsible Disclosure</h2>
+      <p className="info-lead">La sicurezza dello scanner e dei sistemi analizzati è una priorità. I'mPQCready è uno strumento di assessment TLS/PQC limitato e non un servizio di penetration testing.</p>
+      <div className="info-grid">
+        <article className="info-card"><h3>Destinazioni consentite</h3><p>Sono accettati soltanto target HTTPS pubblicamente instradabili. Gli indirizzi privati, loopback, link-local, metadata e gli altri range special-use vengono rifiutati dai controlli applicativi.</p></article>
+        <article className="info-card"><h3>Controlli SSRF</h3><p>Il nome viene risolto e verificato prima delle connessioni; le risposte DNS non pubbliche vengono rifiutate. I redirect non vengono seguiti e il numero di indirizzi e i test sono limitati.</p></article>
+        <article className="info-card"><h3>Controlli anti-abuso</h3><p>La distribuzione prevede rate limiting e limiti alle richieste simultanee a livello proxy, oltre a un limite di scansione concorrente nell'applicazione. Le policy di egress di rete devono essere attive in produzione.</p></article>
+        <article className="info-card"><h3>Minimizzazione</h3><p>Le statistiche pubbliche sono aggregate. Non viene esposta una cronologia individuale delle scansioni né vengono pubblicati hostname, IP o dettagli dei target.</p></article>
+      </div>
+      <h3>Uso autorizzato</h3>
+      <p>Utilizza lo scanner esclusivamente su sistemi che possiedi o per i quali hai un'autorizzazione esplicita. Sei responsabile di verificare che la scansione sia consentita dalle policy del proprietario e dai requisiti applicabili. Non tentare di aggirare i limiti tecnici o usare il servizio per attività disruptive.</p>
+      <h3>Segnalazione responsabile di vulnerabilità</h3>
+      <ol>
+        <li>Non accedere, modificare, cancellare o divulgare dati di altri utenti; interrompi il test non appena hai evidenza del problema.</li>
+        <li>Non pubblicare dettagli tecnici, exploit o dati sensibili in issue o discussioni pubbliche.</li>
+        <li>Invia una segnalazione privata tramite <a href="https://github.com/mkalilord-byte/discoEASM/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub Security Advisories</a> se la funzione di private vulnerability reporting è disponibile per il repository. In alternativa, contatta il creatore tramite <a href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">LinkedIn</a> per concordare un canale riservato prima di condividere dettagli.</li>
+        <li>Includi una descrizione riproducibile, impatto, versione/commit interessato e una prova minima non distruttiva. Evita di allegare dati personali o segreti.</li>
+      </ol>
+      <p>Il progetto è indipendente e al momento non dichiara un programma bug bounty, un SLA di risposta o una certificazione di sicurezza. La ricezione di una segnalazione non implica un impegno di ricompensa o una tempistica specifica; l'obiettivo è valutarla e coordinare una correzione responsabile.</p>
+      <p className="reference-links"><a href="https://github.com/mkalilord-byte/discoEASM" target="_blank" rel="noopener noreferrer">Repository e codice sorgente</a> · <a href="https://github.com/mkalilord-byte/discoEASM/security" target="_blank" rel="noopener noreferrer">Security del repository</a>.</p>
+    </section>
+
     <PublicStatisticsSection />
     <section className="creator-section" aria-label="About the creator and support">
       <article className="creator-card">
