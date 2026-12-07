@@ -90,17 +90,17 @@ def classify_readiness(
 
 def _scan(host: str, port: int) -> dict:
     # Resolve before any probe and reject mixed/private/special-use DNS answers.
-    addresses = resolve_public_addresses(host, allow_private_addresses=False)
+    addresses = resolve_public_addresses(host, allow_private_addresses=False, max_addresses=4)
     if len(addresses) > MAX_DNS_ADDRESSES:
         raise ScopeError("Il target risolve a troppi indirizzi; scansione rifiutata.")
 
-    tls = scan_tls_posture(host, port, timeout=2.5, allow_private_addresses=False)
+    tls = scan_tls_posture(host, port, timeout=2.5, allow_private_addresses=False, max_addresses=4)
     ciphers = enumerate_tls12_ciphers(
-        host, port, timeout=0.5, allow_private_addresses=False, max_candidates=16
+        host, port, timeout=0.5, allow_private_addresses=False, max_candidates=16, max_addresses=4
     )
-    http = scan_https_headers(host, port, timeout=2.5, allow_private_addresses=False)
+    http = scan_https_headers(host, port, timeout=2.5, allow_private_addresses=False, max_addresses=4)
     matrix = probe_tls13_negotiation(
-        host, port, timeout=0.8, allow_private_addresses=False
+        host, port, timeout=0.8, allow_private_addresses=False, max_addresses=4
     )
 
     pq_groups = matrix.get("key_exchange", {}).get("pq_hybrid_groups", [])
