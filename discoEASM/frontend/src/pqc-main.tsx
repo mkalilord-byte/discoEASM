@@ -520,13 +520,13 @@ export function PqcApp() {
       </div>
       <h3>Come interpretare i verdict</h3>
       <div className="verdict-explainer">
-        <article><strong className="ready-text">READY</strong><p>TLS 1.3 e trust validi, key exchange ibrido/PQC e schema di firma PQC negoziati con successo, più evidenza di chiave pubblica e firma PQC nella catena presentata. Per il profilo più rigoroso, consultare anche <em>strict_full_pqc</em>.</p></article>
+        <article><strong className="ready-text">READY</strong><p>TLS 1.3 e trust validi, key exchange ibrido/PQC e schema di firma PQC negoziati con successo, più evidenza di chiave pubblica e firma PQC nella catena presentata. Per il profilo più rigoroso, consultare anche <em>Strict PQC</em>.</p></article>
         <article><strong className="near-text">NEAR</strong><p>TLS 1.3 e trust validi, con almeno un segnale PQC positivo, ma senza tutte le evidenze richieste per READY. La catena può contenere elementi classici e PQC.</p></article>
         <article><strong className="far-text">FAR</strong><p>I prerequisiti fondamentali o i segnali PQC richiesti non sono stati dimostrati. FAR descrive l'evidenza raccolta, non prova automaticamente che il sistema non supporti alcuna funzionalità PQC.</p></article>
       </div>
-      <div className="info-callout"><strong>Attenzione ai risultati inconcludenti.</strong> Un handshake candidato fallito non prova l'assenza del supporto: può dipendere dalla versione/provider OpenSSL dello scanner, da middlebox, routing o comportamento di rete. Le dimensioni <em>inconclusive</em>, <em>not_observed</em> e <em>not_assessed</em> non sono intercambiabili.</div>
+      <div className="info-callout"><strong>Attenzione ai risultati inconcludenti.</strong> Un handshake candidato fallito non prova l'assenza del supporto: può dipendere dalla versione/provider OpenSSL dello scanner, da middlebox, routing o comportamento di rete. Le dimensioni inconcludenti, non osservate e non valutate non sono intercambiabili.</div>
       <h3>Due prospettive complementari</h3>
-      <p><strong>external_endpoint</strong> riporta il verdict complessivo conservativo dell'endpoint. <strong>strict_full_pqc</strong> applica un requisito più severo: oltre a TLS 1.3, trust, key exchange e firma PQC, richiede che le firme e le chiavi pubbliche classificate nella catena presentata siano PQC senza elementi classici o sconosciuti. Un endpoint può quindi avere un verdict esterno READY e non soddisfare il profilo strict se la catena è mista.</p>
+      <p><strong>Il profilo endpoint esterno</strong> riporta il verdict complessivo conservativo dell'endpoint. <strong>Il profilo Strict PQC</strong> applica un requisito più severo: oltre a TLS 1.3, trust, key exchange e firma PQC, richiede che le firme e le chiavi pubbliche classificate nella catena presentata siano PQC senza elementi classici o sconosciuti. Un endpoint può quindi avere un verdict esterno READY e non soddisfare il profilo strict se la catena è mista.</p>
       <h3>Limiti dell'assessment</h3>
       <ul>
         <li>È un test remoto e puntuale: un bilanciatore può instradare connessioni successive verso backend differenti.</li>
