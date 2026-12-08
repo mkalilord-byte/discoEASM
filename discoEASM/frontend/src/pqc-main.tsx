@@ -263,7 +263,7 @@ export function PqcApp() {
       </div>
       <h3>API pubbliche</h3>
       <div className="technical-endpoints">
-        <article><span className="method-post">POST</span><code>/api/public/pqc-readiness</code><p>Avvia un assessment. Body JSON: <code>{"{ "target": "example.com", "port": 443 }"}</code>; la porta è opzionale. Accetta solo HTTPS e destinazioni pubbliche; non seguire redirect né inserire credenziali, path o query string.</p></article>
+        <article><span className="method-post">POST</span><code>/api/public/pqc-readiness</code><p>Avvia un assessment. Body JSON: <code>{'{ "target": "example.com", "port": 443 }'}</code>; la porta è opzionale. Accetta solo HTTPS e destinazioni pubbliche; non seguire redirect né inserire credenziali, path o query string.</p></article>
         <article><span className="method-get">GET</span><code>/api/public/pqc-statistics</code><p>Restituisce statistiche aggregate giornaliere e totali. Non espone target, IP o cronologia individuale.</p></article>
         <article><span className="method-post">POST</span><code>/api/public/pqc-readiness/report/pdf</code><p>Genera un report PDF a partire dal risultato dell'assessment fornito dal browser.</p></article>
         <article><span className="method-post">POST</span><code>/api/public/pqc-readiness/report/html</code><p>Genera un report HTML a partire dal risultato dell'assessment fornito dal browser.</p></article>
