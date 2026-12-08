@@ -108,7 +108,7 @@ function PublicStatisticsSection() {
 }
 
 export function PqcApp() {
-  const [target, setTarget] = useState("");
+  const page = new URLSearchParams(window.location.search).get("page");\n  const [target, setTarget] = useState("");
   const [port, setPort] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
@@ -171,8 +171,8 @@ export function PqcApp() {
   ] : [];
 
   return <main className="pqc-shell">
-    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="#methodology">Methodology</a><a href="#knowledge">Knowledge</a><a href="#technical">Technical</a><a href="#privacy">Privacy</a><a href="#security">Security</a><a href="#statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
-    <section className="hero">
+    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="/">Home</a><a href="/?page=methodology">Methodology</a><a href="/?page=knowledge">Knowledge</a><a href="/?page=technical">Technical</a><a href="/?page=privacy">Privacy</a><a href="/?page=security">Security</a><a href="/?page=statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
+{!page && <>\n    <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
       <h1>Quanto è pronto il tuo<br/><em>percorso verso il PQC?</em></h1>
       <p>Analisi esterna di TLS, certificati e capacità post-quantum. Nessun account richiesto.</p>
@@ -236,7 +236,7 @@ export function PqcApp() {
     </section>}
     
 
-    <section className="info-section" id="knowledge" aria-labelledby="knowledge-title">
+</>}\n\n{page === "knowledge" && <>\n    <section className="info-section" id="knowledge" aria-labelledby="knowledge-title">
       <div className="eyebrow">LEARN THE PQC TRANSITION</div>
       <h2 id="knowledge-title">PQC Knowledge Center</h2>
       <p className="info-lead">Una guida pratica per capire perché la crittografia post-quantistica è importante, quali standard stanno emergendo e cosa può (e non può) dirci un test TLS remoto.</p>
@@ -251,7 +251,7 @@ export function PqcApp() {
       <div className="info-callout"><strong>Un punto essenziale:</strong> TLS 1.3 non significa automaticamente PQC-ready. Versione del protocollo, key exchange, firma del handshake e algoritmi dei certificati sono dimensioni distinte e vanno valutate separatamente.</div>
       <p className="reference-links">Standard ufficiali: <a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener noreferrer">FIPS 203 · ML-KEM</a> · <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener noreferrer">FIPS 204 · ML-DSA</a> · <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener noreferrer">FIPS 205 · SLH-DSA</a>.</p>
     </section>
-    <section className="info-section" id="technical" aria-labelledby="technical-title">
+</>}\n\n{page === "technical" && <>\n    <section className="info-section" id="technical" aria-labelledby="technical-title">
       <div className="eyebrow">UNDER THE HOOD</div>
       <h2 id="technical-title">Technical Information</h2>
       <p className="info-lead">I'mPQCready è un portale pubblico autonomo per l'assessment TLS/PQC. Questa panoramica descrive i componenti e le interfacce della versione corrente, senza confonderli con il prodotto discoEASM completo.</p>
@@ -281,7 +281,7 @@ export function PqcApp() {
       <p>Il repository include test automatici backend/frontend e un laboratorio TLS locale basato su server temporanei OpenSSL, certificati di test e trust store dedicato. Gli scenari coprono configurazioni classiche, ibride e PQC, oltre a casi di confine come certificati scaduti, CA non attendibili, hostname errato, intermedi mancanti e TLS 1.2-only. I test del laboratorio non richiedono scansioni di host Internet.</p>
       <p className="reference-links"><a href="https://github.com/mkalilord-byte/discoEASM/tree/feature/pqc-readiness-portal" target="_blank" rel="noopener noreferrer">Codice sorgente · branch del portale</a> · <a href="https://github.com/mkalilord-byte/discoEASM/actions" target="_blank" rel="noopener noreferrer">Workflow CI</a> · <a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">TLS 1.3 RFC 8446</a>.</p>
     </section>
-    <section className="info-section" id="methodology" aria-labelledby="methodology-title">
+</>}\n\n{page === "methodology" && <>\n    <section className="info-section" id="methodology" aria-labelledby="methodology-title">
       <div className="eyebrow">ASSESSMENT TRANSPARENCY</div>
       <h2 id="methodology-title">Methodology</h2>
       <p className="info-lead">I'mPQCready esegue un assessment tecnico esterno dell'endpoint HTTPS indicato. Il risultato descrive le evidenze osservabili durante i test, nel momento in cui vengono eseguiti: non è una certificazione e non rappresenta un audit completo dell'organizzazione.</p>
@@ -311,7 +311,7 @@ export function PqcApp() {
       <p className="reference-links">Riferimenti: <a href="https://csrc.nist.gov/pubs/fips/203/final" target="_blank" rel="noopener noreferrer">NIST FIPS 203</a> · <a href="https://csrc.nist.gov/pubs/fips/204/final" target="_blank" rel="noopener noreferrer">NIST FIPS 204</a> · <a href="https://csrc.nist.gov/pubs/fips/205/final" target="_blank" rel="noopener noreferrer">NIST FIPS 205</a> · <a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">TLS 1.3 — RFC 8446</a>.</p>
     </section>
 
-    <section className="info-section" id="privacy" aria-labelledby="privacy-title">
+</>}\n\n{page === "privacy" && <>\n    <section className="info-section" id="privacy" aria-labelledby="privacy-title">
       <div className="eyebrow">DATA MINIMIZATION</div>
       <h2 id="privacy-title">Privacy Policy</h2>
       <p className="info-lead">Il portale è progettato per eseguire verifiche senza creare una cronologia pubblica o applicativa dei target scansionati. Questa pagina descrive il trattamento effettuato dall'applicazione; i servizi infrastrutturali esterni hanno proprie politiche e responsabilità.</p>
@@ -334,7 +334,7 @@ export function PqcApp() {
       <p className="policy-date">Informativa del progetto · Ultimo aggiornamento: dicembre 2026</p>
     </section>
 
-    <section className="info-section" id="security" aria-labelledby="security-title">
+</>}\n\n{page === "security" && <>\n    <section className="info-section" id="security" aria-labelledby="security-title">
       <div className="eyebrow">SECURITY & RESPONSIBLE USE</div>
       <h2 id="security-title">Security & Responsible Disclosure</h2>
       <p className="info-lead">La sicurezza dello scanner e dei sistemi analizzati è una priorità. I'mPQCready è uno strumento di assessment TLS/PQC limitato e non un servizio di penetration testing.</p>
@@ -357,8 +357,8 @@ export function PqcApp() {
       <p className="reference-links"><a href="https://github.com/mkalilord-byte/discoEASM" target="_blank" rel="noopener noreferrer">Repository e codice sorgente</a> · <a href="https://github.com/mkalilord-byte/discoEASM/security" target="_blank" rel="noopener noreferrer">Security del repository</a>.</p>
     </section>
 
-    <PublicStatisticsSection />
-    <section className="creator-section" aria-label="About the creator and support">
+</>}\n\n{page === "statistics" && <>\n    <PublicStatisticsSection />
+</>}\n\n{!page && <>\n    <section className="creator-section" aria-label="About the creator and support">
       <article className="creator-card">
         <div className="eyebrow">ABOUT THE CREATOR</div>
         <h3>Mauro Scozzafava</h3>
@@ -379,7 +379,7 @@ export function PqcApp() {
         <a className="profile-link" href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">Discuss infrastructure support ↗</a>
       </aside>
     </section>
-    <footer><strong>I'mPQCready</strong> · Independent Post-Quantum Readiness Assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
+</>}\n\n    <footer><strong>I'mPQCready</strong> · Independent Post-Quantum Readiness Assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
   </main>;
 }
 const rootElement = document.getElementById("pqc-root");
