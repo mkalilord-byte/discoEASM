@@ -576,7 +576,7 @@ export function PqcApp() {
       <h3>Uso responsabile</h3>
       <p>Scansiona soltanto sistemi per i quali hai autorizzazione. Non inserire credenziali, query string, token, dati personali o informazioni riservate. Non usare il portale per sottoporre a test sistemi di terzi senza consenso.</p>
       <h3>Contatti e aggiornamenti</h3>
-      <p>Per domande sul progetto o richieste relative alla privacy, contatta il creatore tramite <a href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">LinkedIn</a>. Questa informativa dovrà essere aggiornata con i dati effettivi del titolare, i recapiti dedicati, i provider scelti, le basi giuridiche e gli eventuali trasferimenti prima del lancio pubblico. Non sostituisce una verifica legale GDPR.</p>
+      <p>Per informazioni sul progetto: <a href="mailto:info@impqcready.com">info@impqcready.com</a>. Per assistenza e richieste relative al servizio: <a href="mailto:support@impqcready.com">support@impqcready.com</a>. Puoi inoltre contattare il creatore tramite <a href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">LinkedIn</a>. I recapiti email non sostituiscono l'indicazione dei dati identificativi del titolare, dei provider, delle basi giuridiche e degli eventuali trasferimenti: questi elementi dovranno essere completati e verificati prima del lancio pubblico. Questa pagina non sostituisce una verifica legale GDPR.</p>
       <p className="policy-date">Informativa del progetto · Ultimo aggiornamento: dicembre 2026</p>
     </section>
 
@@ -599,7 +599,7 @@ export function PqcApp() {
       <ol>
         <li>Non accedere, modificare, cancellare o divulgare dati di altri utenti; interrompi il test non appena hai evidenza del problema.</li>
         <li>Non pubblicare dettagli tecnici, exploit o dati sensibili in issue o discussioni pubbliche.</li>
-        <li>Per una segnalazione responsabile, contatta il creatore tramite <a href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">LinkedIn</a> per concordare un canale riservato prima di condividere dettagli.</li>
+        <li>Per segnalazioni di sicurezza e divulgazione responsabile, scrivi a <a href="mailto:support@impqcready.com">support@impqcready.com</a>. Per informazioni generali sul progetto: <a href="mailto:info@impqcready.com">info@impqcready.com</a>. Evita di inviare segreti, credenziali o dati personali non necessari.</li>
         <li>Includi una descrizione riproducibile, impatto, versione/commit interessato e una prova minima non distruttiva. Evita di allegare dati personali o segreti.</li>
       </ol>
       <p>Il progetto è indipendente e al momento non dichiara un programma bug bounty, un SLA di risposta o una certificazione di sicurezza. La ricezione di una segnalazione non implica un impegno di ricompensa o una tempistica specifica; l'obiettivo è valutarla e coordinare una correzione responsabile.</p>
