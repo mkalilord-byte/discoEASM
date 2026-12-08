@@ -176,7 +176,7 @@ export function PqcApp() {
 {!page && <>
     <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
-      <h1>Quanto sei pronto verso il PQC?</h1>
+      <h1>Il futuro è post-quantum. Tu sei pronto?</h1>
       <p>Analisi esterna di TLS, certificati e capacità post-quantum. Nessun account richiesto.</p>
       <form className="scan-form" onSubmit={scan}>
         <label htmlFor="target">Hostname o URL HTTPS</label>
