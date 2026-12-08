@@ -108,7 +108,8 @@ function PublicStatisticsSection() {
 }
 
 export function PqcApp() {
-  const page = new URLSearchParams(window.location.search).get("page");\n  const [target, setTarget] = useState("");
+  const page = new URLSearchParams(window.location.search).get("page");
+  const [target, setTarget] = useState("");
   const [port, setPort] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
