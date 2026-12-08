@@ -15,7 +15,7 @@ describe("PQC readiness portal results", () => {
     const payload = {
       target: { host: "example.com", port: 443, scheme: "https" },
       verdict: "near",
-      verdict_reasons: ["PQC key exchange observed."],
+      verdict_reasons: ["TLS 1.3 non è stato osservato.", "La catena TLS non è stata validata come trusted."],
       summary: {
         tls13: true,
         certificate_trust: "valid",
@@ -77,6 +77,8 @@ describe("PQC readiness portal results", () => {
     expect(screen.getByText("Solo evidenze del certificato pubblico")).toBeTruthy();
     expect(screen.getByText("Endpoint esterno")).toBeTruthy();
     expect(screen.getByText("PQC completo rigoroso")).toBeTruthy();
+    expect(document.body.textContent).toContain("La tua privacy è una priorità.");
+    expect(document.body.textContent).toContain("TLS 1.3 non è stato osservato.");
     const visibleStatusCards = Array.from(document.querySelectorAll(".check-grid")).map((card) => card.textContent ?? "").join(" ");
     expect(visibleStatusCards).not.toContain("not_observed");
     expect(visibleStatusCards).not.toContain("inconclusive");
@@ -88,6 +90,12 @@ describe("PQC readiness portal results", () => {
     expect(screen.getByText("Public certificate evidence only")).toBeTruthy();
     expect(screen.getByText("External endpoint")).toBeTruthy();
     expect(screen.getByText("Strict full PQC")).toBeTruthy();
+    expect(document.body.textContent).toContain("Your privacy comes first.");
+    expect(document.body.textContent).toContain("We do not store URLs or hostnames in application databases or statistics.");
+    expect(document.body.textContent).toContain("TLS 1.3 was not observed.");
+    expect(document.body.textContent).toContain("The TLS certificate chain was not validated as trusted.");
+    expect(document.body.textContent).not.toContain("La tua privacy è una priorità.");
+    expect(document.body.textContent).not.toContain("TLS 1.3 non è stato osservato.");
     fireEvent.click(screen.getByRole("button", { name: "IT" }));
     expect(screen.getByText("TLS 1.3 cipher suite")).toBeTruthy();
     expect(screen.getByText("Scanner runtime e capacità locali")).toBeTruthy();
