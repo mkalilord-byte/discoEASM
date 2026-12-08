@@ -359,9 +359,10 @@ export function PqcApp() {
     event.preventDefault();
     setBusy(true); setError(""); setResult(null);
     try {
+      const normalizedTarget = target.trim().replace(/^https:\/\//i, "").replace(/\/$/, "");
       const response = await fetch("/api/public/pqc-readiness", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ target, ...(port ? { port: Number(port) } : {}) })
+        body: JSON.stringify({ target: normalizedTarget, ...(port ? { port: Number(port) } : {}) })
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.detail || "Scansione non riuscita");
