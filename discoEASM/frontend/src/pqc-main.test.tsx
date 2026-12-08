@@ -7,6 +7,7 @@ import { PqcApp } from "./pqc-main";
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 describe("PQC readiness portal results", () => {
@@ -52,6 +53,7 @@ describe("PQC readiness portal results", () => {
     });
     vi.stubGlobal("fetch", fetchMock);
 
+    window.localStorage.setItem("impqcready-language", "it");
     render(<PqcApp />);
     fireEvent.change(screen.getByLabelText("Hostname o URL HTTPS"), {
       target: { value: "example.com" }
