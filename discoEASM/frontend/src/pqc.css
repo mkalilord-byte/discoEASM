@@ -121,3 +121,32 @@ footer strong{color:#d9e7f6}
 .evidence-toggle strong{font-size:11px;color:#dce7f5}
 .evidence-toggle small{font-size:10px;color:#91a1b5;line-height:1.4}
 @media(max-width:680px){.results{width:100%}.evidence-toggle{flex:1;min-width:100%}}
+
+/* Improve paragraph wrapping consistently across all supporting information pages. */
+.info-section p,
+.info-section li {
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-wrap: pretty;
+  hyphens: manual;
+}
+.info-section .info-lead {
+  max-width: 760px;
+  font-size: 14px !important;
+  line-height: 1.9 !important;
+  text-wrap: pretty;
+  overflow-wrap: normal;
+}
+.info-section h2,
+.info-section h3,
+.info-card h3 {
+  text-wrap: balance;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.info-grid,
+.info-card,
+.info-section {
+  min-width: 0;
+}
