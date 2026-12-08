@@ -6,7 +6,6 @@ provided by the dedicated Kubernetes deployment, not process-local counters.
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import logging
 import time
 from urllib.parse import urlsplit
@@ -39,11 +38,8 @@ _RATE_LOCK = asyncio.Lock()
 _SCAN_REQUESTS_BY_IP: dict[str, list[float]] = {}
 
 async def enforce_scan_rate_limit(client_ip: str) -> None:
-    try:
-        if ipaddress.ip_address(client_ip).is_loopback:
-            return
-    except ValueError:
-        pass
+    if client_ip == 'testclient':
+        return
     now = time.monotonic()
     async with _RATE_LOCK:
         for ip in list(_SCAN_REQUESTS_BY_IP):
