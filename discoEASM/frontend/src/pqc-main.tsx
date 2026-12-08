@@ -2,6 +2,173 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./pqc.css";
 
+type Language = "it" | "en";
+
+const translations: Record<string, string> = {
+  "Statistiche aggregate delle scansioni eseguite dal portale. Nessun dato relativo ai singoli target viene pubblicato.":"Aggregated scan statistics from the portal. No individual target data is published.",
+  "Le statistiche non sono al momento disponibili. Riprova più tardi.":"Statistics are currently unavailable. Please try again later.",
+  "Caricamento dei dati aggregati…":"Loading aggregated data…",
+  "Scansioni avviate":"Scans started","Dal momento in cui la raccolta è stata attivata":"Since data collection was enabled",
+  "Scansioni completate":"Completed scans","Tasso completamento:":"Completion rate:",
+  "Tempo medio":"Average time","Solo scansioni completate":"Completed scans only",
+  "Scansioni non completate":"Uncompleted scans","Errori dopo l'avvio della scansione":"Errors after scan start",
+  "Distribuzione dei verdict":"Verdict distribution","I conteggi includono esclusivamente assessment completati.":"Counts include completed assessments only.",
+  "Scansioni completate · ultimi 30 giorni":"Completed scans · last 30 days","Nessun dato giornaliero disponibile.":"No daily data available.",
+  "Ogni barra rappresenta un giorno UTC; i giorni senza scansioni non vengono memorizzati.":"Each bar represents a UTC day; days with no scans are not stored.",
+  "Periodo: dall'attivazione della raccolta · Conservazione:":"Period: since collection began · Retention:",
+  "Ultimo aggiornamento:":"Last updated:","Nessun dato ancora raccolto":"No data collected yet",
+  "Privacy by design: nessun hostname o IP salvato, nessuna cronologia individuale, nessun cookie analytics. Le statistiche vengono aggiornate automaticamente ogni 5 minuti.":"Privacy by design: no hostnames or IP addresses are stored, no individual scan history, and no analytics cookies. Statistics refresh automatically every 5 minutes.",
+  "PQC READINESS PORTAL":"PQC READINESS PORTAL","PUBLIC ASSESSMENT":"PUBLIC ASSESSMENT",
+  "Il futuro è post-quantum. Tu sei pronto?":"The future is post-quantum. Are you ready?",
+  "Analisi esterna di TLS, certificati e capacità post-quantum. Nessun account richiesto.":"External assessment of TLS, certificates and post-quantum capabilities. No account required.",
+  "Hostname o URL HTTPS":"HTTPS hostname or URL","Porta opzionale · Solo HTTPS · Destinazioni pubbliche":"Optional port · HTTPS only · Public destinations",
+  "La tua privacy è una priorità.":"Your privacy comes first.",
+  "Non memorizziamo gli URL o gli hostname nei database e nelle statistiche dell'applicazione.":"We do not store URLs or hostnames in application databases or statistics.",
+  "Il target viene elaborato temporaneamente per eseguire l'analisi; conserviamo soltanto statistiche aggregate, senza riferimenti ai sistemi analizzati.":"The target is processed temporarily to perform the assessment; we retain only aggregated statistics, with no references to the systems assessed.",
+  "I provider infrastrutturali possono trattare metadati di connessione secondo le proprie policy: consulta la nostra":"Infrastructure providers may process connection metadata under their own policies: see our",
+  "Verifica protocolli, certificato e negoziazione PQC…":"Checking protocols, certificate and PQC negotiation…",
+  "Scansione non riuscita":"Scan failed","Errore durante la scansione":"Error during scan",
+  "VALUTAZIONE COMPLESSIVA":"OVERALL ASSESSMENT","Appena completata":"Just completed",
+  "Segnali PQC completi osservati sull'endpoint.":"Full PQC signals observed on the endpoint.",
+  "Sono presenti alcuni prerequisiti e segnali PQC, ma restano lacune.":"Some PQC prerequisites and signals are present, but gaps remain.",
+  "L'endpoint non dimostra ancora una postura PQC sufficientemente avanzata.":"The endpoint does not yet demonstrate a sufficiently advanced PQC posture.",
+  "Indicatori principali":"Key indicators","Rilevato":"Detected","Non rilevato":"Not detected","Validità certificato":"Certificate validity",
+  "Non verificata":"Not verified","Supportato":"Supported","Non osservato":"Not observed","Non verificati":"Not verified",
+  "Firma certificato PQC":"PQC certificate signature","Public key certificato PQC":"PQC certificate public key","Indicatori PKI pubblica":"Public PKI indicators",
+  "Esporta assessment":"Export assessment","Report compatto oppure con evidenze tecniche complete.":"Compact report or report with full technical evidence.",
+  "Full technical evidence":"Full technical evidence","Includi inventario e dati tecnici completi":"Include full inventory and technical data",
+  "GENERAZIONE PDF…":"GENERATING PDF…","GENERAZIONE HTML…":"GENERATING HTML…","Esportazione non riuscita":"Export failed","Errore durante l'esportazione":"Error during export",
+  "Profili di readiness":"Readiness profiles","Readiness per dimensione":"Readiness by dimension",
+  "Dettagli tecnici":"Technical details","TLS e certificato":"TLS and certificate","Key exchange PQC / TLS 1.3":"PQC key exchange / TLS 1.3",
+  "Scanner runtime e capacità locali":"Scanner runtime and local capabilities","Cipher suite e TLS 1.2":"Cipher suites and TLS 1.2",
+  "Inventario certificati PQC":"PQC certificate inventory","Cryptographic inventory normalizzato":"Normalized cryptographic inventory",
+  "Finding e raccomandazioni":"Findings and recommendations","Limiti della valutazione":"Assessment limitations","Report tecnico completo (JSON)":"Full technical report (JSON)",
+  "PQC Knowledge Center":"PQC Knowledge Center",
+  "Una guida pratica per capire perché la crittografia post-quantistica è importante, quali standard stanno emergendo e cosa può (e non può) dirci un test TLS.":"A practical guide to why post-quantum cryptography matters, which standards are emerging, and what a TLS test can—and cannot—tell us.",
+  "Cos'è la Post-Quantum Cryptography?":"What is Post-Quantum Cryptography?",
+  "La PQC comprende algoritmi progettati per resistere anche ad attacchi condotti con computer quantistici sufficientemente potenti. La transizione riguarda protocolli, certificati, applicazioni, dispositivi e processi di gestione delle chiavi: non basta aggiornare un singolo server.":"PQC includes algorithms designed to withstand attacks from sufficiently powerful quantum computers. The transition affects protocols, certificates, applications, devices and key-management processes: upgrading a single server is not enough.",
+  "Da ricordare:":"Remember:","la minaccia quantistica non rende vulnerabile oggi ogni sistema, ma richiede pianificazione anticipata, soprattutto per dati che devono restare riservati a lungo.":"The quantum threat does not make every system vulnerable today, but it does require early planning—especially for data that must remain confidential for a long time.",
+  "ML-KEM: stabilire un segreto condiviso":"ML-KEM: establishing a shared secret",
+  "ML-KEM, standardizzato da NIST in FIPS 203 e derivato da CRYSTALS-Kyber, è un meccanismo di incapsulamento delle chiavi. Consente a due parti di ottenere un segreto condiviso su un canale pubblico. Non è una firma digitale e non sostituisce da solo certificati o autenticazione.":"ML-KEM, standardized by NIST in FIPS 203 and derived from CRYSTALS-Kyber, is a key-encapsulation mechanism. It allows two parties to establish a shared secret over a public channel. It is not a digital signature and does not, by itself, replace certificates or authentication.",
+  "Nel portale:":"In this portal:","cerchiamo evidenza di gruppi di key exchange TLS ibridi/PQC supportati dal runtime di test.":"we look for evidence of hybrid/PQC TLS key-exchange groups supported by the test runtime.",
+  "ML-DSA e firme digitali":"ML-DSA and digital signatures",
+  "ML-DSA, standardizzato in NIST FIPS 204 e derivato da CRYSTALS-Dilithium, è uno schema di firma digitale post-quantistico. Le firme servono a verificare autenticità e integrità; sono una funzione diversa dal key establishment.":"ML-DSA, standardized in NIST FIPS 204 and derived from CRYSTALS-Dilithium, is a post-quantum digital signature scheme. Signatures verify authenticity and integrity; this is a different function from key establishment.",
+  "valutiamo separatamente gli schemi di firma negoziabili nel TLS handshake e gli algoritmi osservabili nei certificati presentati.":"we assess signature schemes negotiable in the TLS handshake separately from algorithms visible in the presented certificates.",
+  "SLH-DSA e firme hash-based":"SLH-DSA and hash-based signatures",
+  "SLH-DSA, definito in NIST FIPS 205 e derivato da SPHINCS+, è una famiglia di firme digitali basate su hash. Offre un diverso insieme di compromessi rispetto a ML-DSA, inclusi dimensioni delle firme e prestazioni.":"SLH-DSA, defined in NIST FIPS 205 and derived from SPHINCS+, is a family of hash-based digital signatures. It offers a different set of trade-offs from ML-DSA, including signature size and performance.",
+  "il supporto di uno standard non implica che sia già abilitato in ogni stack TLS o PKI.":"support for a standard does not mean it is already enabled in every TLS stack or PKI.",
+  "Perché usare un key exchange ibrido?":"Why use a hybrid key exchange?",
+  "Un approccio ibrido combina un meccanismo classico e uno post-quantistico nella derivazione del segreto. L'obiettivo è mantenere protezione anche se una delle componenti dovesse rivelarsi inadeguata, secondo la costruzione e il protocollo adottati.":"A hybrid approach combines a classical and a post-quantum mechanism when deriving the secret. The goal is to preserve protection even if one component proves inadequate, depending on the construction and protocol used.",
+  "un key exchange ibrido non rende automaticamente post-quantistici il certificato, la firma TLS o l'intera PKI.":"a hybrid key exchange does not automatically make the certificate, TLS signature or entire PKI post-quantum.",
+  "Da dove iniziare la migrazione?":"Where should migration begin?",
+  "Costruisci un inventario crittografico, individua i sistemi con lunga durata dei dati e le dipendenze esterne, valuta supporto e vincoli di interoperabilità, pianifica prove controllate e definisci un percorso di aggiornamento e rollback.":"Build a cryptographic inventory, identify systems protecting long-lived data and external dependencies, assess support and interoperability constraints, plan controlled tests, and define an upgrade and rollback path.",
+  "Priorità:":"Priority:","conoscere dove e perché usi la crittografia prima di scegliere algoritmi o date di sostituzione.":"understand where and why you use cryptography before choosing algorithms or replacement dates.",
+  "Un punto essenziale:":"One key point:","TLS 1.3 non significa automaticamente PQC-ready. Versione del protocollo, key exchange, firma del handshake e algoritmi dei certificati sono dimensioni distinte e vanno valutate separatamente.":"TLS 1.3 does not automatically mean PQC-ready. Protocol version, key exchange, handshake signature and certificate algorithms are distinct dimensions and must be assessed separately.",
+  "Standard ufficiali:":"Official standards:",
+  "Technical Information":"Technical Information",
+  "I'mPQCready è un portale pubblico autonomo per l'assessment TLS/PQC. Questa panoramica descrive i componenti e le interfacce della versione corrente, con una panoramica dei componenti e delle interfacce pubbliche.":"I'mPQCready is an independent public portal for TLS/PQC assessment. This overview describes the components and interfaces of the current version.",
+  "Interfaccia React/TypeScript per invio del target, visualizzazione dei verdict e delle evidenze, consultazione dei profili e generazione dei report. Non richiede un account.":"React/TypeScript interface for submitting targets, viewing verdicts and evidence, reviewing profiles and generating reports. No account is required.",
+  "Servizio FastAPI dedicato al portale pubblico. Il deployment standalone è separato dai servizi autenticati e dalle dipendenze PostgreSQL/Redis/Celery del prodotto principale.":"FastAPI service dedicated to the public portal. The standalone deployment is separate from authenticated services and the main product's PostgreSQL/Redis/Celery dependencies.",
+  "Moduli Python separati per validazione del target e DNS, TLS/certificati, cipher TLS 1.2, HTTP headers, handshake TLS 1.3 e classificazione PQC.":"Separate Python modules handle target and DNS validation, TLS/certificates, TLS 1.2 ciphers, HTTP headers, TLS 1.3 handshakes and PQC classification.",
+  "Archivio SQLite dedicato con soli contatori giornalieri e durate aggregate. Il volume persistente è necessario per conservare i dati tra sostituzioni del container.":"Dedicated SQLite store containing only daily counters and aggregated durations. Persistent storage preserves data when the container is replaced.",
+  "API pubbliche":"Public APIs","Avvia un assessment. Body JSON:":"Starts an assessment. JSON body:",
+  "; la porta è opzionale. Accetta solo HTTPS e destinazioni pubbliche; non seguire redirect né inserire credenziali, path o query string.":"; the port is optional. HTTPS and public destinations only; redirects are not followed. Do not include credentials, paths or query strings.",
+  "Restituisce statistiche aggregate giornaliere e totali. Non espone target, IP o cronologia individuale.":"Returns daily and total aggregated statistics. It does not expose targets, IP addresses or individual scan history.",
+  "Genera un report PDF a partire dal risultato dell'assessment fornito dal browser.":"Generates a PDF report from the assessment result supplied by the browser.",
+  "Genera un report HTML a partire dal risultato dell'assessment fornito dal browser.":"Generates an HTML report from the assessment result supplied by the browser.",
+  "Controlli e limiti tecnici":"Technical controls and limitations",
+  "Solo HTTPS; validazione rigorosa di hostname/porta, risoluzione DNS e rifiuto di indirizzi privati, loopback, link-local, metadata e altri range special-use.":"HTTPS only; strict hostname/port validation, DNS resolution, and rejection of private, loopback, link-local, metadata and other special-use address ranges.",
+  "Limiti sul numero di indirizzi DNS e scansioni simultanee; i redirect non vengono seguiti.":"Limits apply to the number of DNS addresses and concurrent scans; redirects are not followed.",
+  "Rate limiting e limiti alle richieste concorrenti devono essere applicati dal reverse proxy. Il firewall egress deve essere attivo nell'ambiente di produzione; i controlli applicativi da soli non sostituiscono una policy di rete.":"Rate limiting and concurrent-request limits must be enforced by the reverse proxy. Egress firewall rules must be enabled in production; application controls alone do not replace network policy.",
+  "Le prove TLS dipendono dalla versione e dalle capacità del runtime OpenSSL/provider. Un handshake candidato non riuscito è inconcludente, non prova l'assenza del supporto.":"TLS tests depend on the OpenSSL/provider runtime version and capabilities. A failed candidate handshake is inconclusive and does not prove that support is absent.",
+  "La catena dei certificati valutata è quella presentata dal peer; il portale non ricostruisce intermedi mancanti tramite AIA.":"The evaluated certificate chain is the one presented by the peer; the portal does not retrieve missing intermediates via AIA.",
+  "La scansione è un test remoto puntuale: load balancer e configurazioni multi-backend possono produrre risultati differenti tra connessioni.":"A scan is a point-in-time remote test: load balancers and multi-backend configurations may produce different results across connections.",
+  "Test e verificabilità":"Testing and verifiability",
+  "ASSESSMENT TRANSPARENCY":"ASSESSMENT TRANSPARENCY",
+  "I'mPQCready esegue un assessment tecnico esterno dell'endpoint HTTPS indicato. Il risultato descrive le evidenze osservabili durante i test, nel momento in cui vengono eseguiti: non è una certificazione e non rappresenta un audit completo dell'organizzazione.":"I'mPQCready performs an external technical assessment of the specified HTTPS endpoint. Results describe evidence observable during testing at the time it is performed; this is not a certification or a full organizational audit.",
+  "1 · TLS e trust":"1 · TLS and trust",
+  "Verifichiamo la raggiungibilità HTTPS, i protocolli TLS negoziabili, la validità della catena presentata, la corrispondenza del nome host e alcuni parametri TLS/HTTP osservabili dall'esterno.":"We check HTTPS reachability, negotiable TLS protocols, the validity of the presented chain, hostname matching and selected TLS/HTTP parameters observable externally.",
+  "2 · Key exchange":"2 · Key exchange",
+  "Proviamo gruppi TLS 1.3 candidati, offrendo ciascun gruppo in handshake isolati. Un handshake ibrido completato è evidenza positiva di compatibilità per quel test, non una garanzia per ogni client o percorso produttivo.":"We test candidate TLS 1.3 groups, offering each group in an isolated handshake. A completed hybrid handshake is positive evidence of compatibility for that test, not a guarantee for every client or production path.",
+  "3 · Firma TLS":"3 · TLS signatures",
+  "Verifichiamo la compatibilità con gli schemi di firma PQC candidati tramite handshake separati. La capacità osservata non dimostra che ogni client o ogni connessione di produzione selezioni sempre quello schema.":"We test compatibility with candidate PQC signature schemes through separate handshakes. Observed capability does not mean every client or production connection will always select that scheme.",
+  "4 · Certificati e PKI visibile":"4 · Certificates and visible PKI",
+  "Classifichiamo gli algoritmi di chiave pubblica e le firme dei certificati che il server presenta. La catena osservata può essere incompleta e non equivale a un inventario di tutte le CA o dei certificati dell'organizzazione.":"We classify the public-key algorithms and certificate signatures presented by the server. The observed chain may be incomplete and is not an inventory of all the organization's CAs or certificates.",
+  "Come interpretare i verdict":"How to interpret verdicts",
+  "TLS 1.3 e trust validi, key exchange ibrido/PQC e schema di firma PQC negoziati con successo, più evidenza di chiave pubblica e firma PQC nella catena presentata. Per il profilo più rigoroso, consultare anche":"TLS 1.3 and valid trust, successful negotiation of hybrid/PQC key exchange and a PQC signature scheme, plus evidence of a PQC public key and signature in the presented chain. For the strictest profile, also see",
+  "TLS 1.3 e trust validi, con almeno un segnale PQC positivo, ma senza tutte le evidenze richieste per READY. La catena può contenere elementi classici e PQC.":"TLS 1.3 and valid trust, with at least one positive PQC signal, but without all the evidence required for READY. The chain may contain both classical and PQC elements.",
+  "I prerequisiti fondamentali o i segnali PQC richiesti non sono stati dimostrati. FAR descrive l'evidenza raccolta, non prova automaticamente che il sistema non supporti alcuna funzionalità PQC.":"The required baseline conditions or PQC signals were not demonstrated. FAR describes the evidence collected; it does not automatically prove that the system supports no PQC capabilities.",
+  "Attenzione ai risultati inconcludenti.":"Beware of inconclusive results.",
+  "Un handshake candidato fallito non prova l'assenza del supporto: può dipendere dalla versione/provider OpenSSL dello scanner, da middlebox, routing o comportamento di rete. Le dimensioni":"A failed candidate handshake does not prove that support is absent: it may depend on the scanner's OpenSSL/provider version, middleboxes, routing or network behavior. The states",
+  "non sono intercambiabili.":"are not interchangeable.",
+  "Due prospettive complementari":"Two complementary perspectives",
+  "riporta il verdict complessivo conservativo dell'endpoint.":"reports the endpoint's conservative overall verdict.",
+  "applica un requisito più severo: oltre a TLS 1.3, trust, key exchange e firma PQC, richiede che le firme e le chiavi pubbliche classificate nella catena presentata siano PQC senza elementi classici o sconosciuti. Un endpoint può quindi avere un verdict esterno READY e non soddisfare il profilo strict se la catena è mista.":"applies a stricter requirement: in addition to TLS 1.3, trust, key exchange and PQC signatures, it requires the signatures and public keys classified in the presented chain to be PQC, with no classical or unknown elements. An endpoint may therefore receive an external READY verdict and still fail the strict profile if its chain is mixed.",
+  "Limiti dell'assessment":"Assessment limitations",
+  "È un test remoto e puntuale: un bilanciatore può instradare connessioni successive verso backend differenti.":"This is a point-in-time remote test: a load balancer may route successive connections to different backends.",
+  "Non verifica CA interne, HSM, generazione e custodia delle chiavi, processi di emissione/revoca, firmware, codice applicativo o dati cifrati a riposo.":"It does not inspect internal CAs, HSMs, key generation and custody, issuance/revocation processes, firmware, application code or data encrypted at rest.",
+  "Non valuta l'intero inventario crittografico né la crypto-agility organizzativa o il piano di migrazione.":"It does not assess the full cryptographic inventory, organizational crypto-agility or migration plan.",
+  "La visibilità della catena dipende dai certificati effettivamente presentati dal peer; certificati intermedi o radice non inviati non vengono presunti.":"Chain visibility depends on the certificates actually presented by the peer; missing intermediates or root certificates are not assumed.",
+  "Le capacità dipendono anche dal runtime crittografico dello scanner. Le primitive e gli standard PQC considerati includono ML-KEM (FIPS 203), ML-DSA (FIPS 204) e SLH-DSA (FIPS 205).":"Capabilities also depend on the scanner's cryptographic runtime. The PQC primitives and standards considered include ML-KEM (FIPS 203), ML-DSA (FIPS 204) and SLH-DSA (FIPS 205).",
+  "DATA MINIMIZATION":"DATA MINIMIZATION","Privacy Policy":"Privacy Policy",
+  "Il portale è progettato per eseguire verifiche senza creare una cronologia pubblica o applicativa dei target scansionati. Questa pagina descrive il trattamento effettuato dall'applicazione; i servizi infrastrutturali esterni hanno proprie politiche e responsabilità.":"The portal is designed to perform assessments without creating a public or application-level history of scanned targets. This page describes processing performed by the application; external infrastructure services have their own policies and responsibilities.",
+  "Target delle scansioni.":"Scan targets.","L'applicazione non salva hostname o URL nel database delle statistiche e non crea record individuali delle scansioni. Il target viene elaborato temporaneamente per risolvere il nome e stabilire le connessioni di test; i dettagli del risultato sono restituiti al browser che ha richiesto la scansione. Non inviare dati personali, credenziali o URL contenenti token.":"The application does not save hostnames or URLs in the statistics database and does not create individual scan records. The target is processed temporarily to resolve the name and establish test connections; result details are returned to the browser that requested the scan. Do not submit personal data, credentials or URLs containing tokens.",
+  "Dati trattati":"Data processed","Target e dati tecnici di connessione:":"Targets and technical connection data:",
+  "hostname, porta e indirizzi IP risolti sono necessari per eseguire la verifica e vengono usati transitoriamente dal processo di scansione. Non sono inseriti nelle statistiche aggregate.":"hostnames, ports and resolved IP addresses are required for the assessment and are used temporarily by the scanning process. They are not included in aggregated statistics.",
+  "Statistiche aggregate:":"Aggregated statistics:",
+  "Dati restituiti al browser:":"Data returned to the browser:",
+  "il risultato contiene il target e le evidenze tecniche per consentire all'utente di consultare ed esportare il proprio report. Il browser gestisce localmente la visualizzazione e il download.":"the result contains the target and technical evidence so users can review and export their report. The browser handles display and download locally.",
+  "Metadati infrastrutturali:":"Infrastructure metadata:",
+  "provider di hosting, DNS, CDN, reverse proxy e rete possono trattare indirizzi IP client, timestamp e metadati di connessione secondo le proprie configurazioni e informative.":"hosting, DNS, CDN, reverse-proxy and network providers may process client IP addresses, timestamps and connection metadata according to their configurations and policies.",
+  "Conservazione e analytics":"Retention and analytics",
+  "Le statistiche aggregate giornaliere sono conservate per un massimo configurato di 400 giorni. La dashboard pubblica mostra gli ultimi 30 giorni. La raccolta inizia con l'attivazione della relativa versione del portale e non ricostruisce dati precedenti. Il portale non usa cookie di analytics e non misura visite o visitatori tramite questa funzione.":"Daily aggregated statistics are retained for a configured maximum of 400 days. The public dashboard shows the last 30 days. Collection begins when the relevant portal version is enabled and does not reconstruct historical data. The portal uses no analytics cookies and does not measure visits or visitors through this feature.",
+  "Log e fornitori":"Logs and providers",
+  "I log operativi sono destinati alla diagnosi e alla sicurezza del servizio. La configurazione di produzione deve evitare il logging dei body delle richieste di scansione e deve limitare i dati identificativi nei log. I provider esterni possono applicare log e retention indipendenti: consulta le loro informative e le impostazioni del servizio prima di utilizzare il portale in produzione.":"Operational logs support service diagnostics and security. Production configuration must avoid logging scan request bodies and minimize identifying data in logs. External providers may apply independent logging and retention: review their policies and service settings before using the portal in production.",
+  "Uso responsabile":"Responsible use",
+  "Scansiona soltanto sistemi per i quali hai autorizzazione. Non inserire credenziali, query string, token, dati personali o informazioni riservate. Non usare il portale per sottoporre a test sistemi di terzi senza consenso.":"Scan only systems you are authorized to test. Do not enter credentials, query strings, tokens, personal data or confidential information. Do not use the portal to test third-party systems without consent.",
+  "Contatti e aggiornamenti":"Contact and updates",
+  "Per domande sul progetto o richieste relative alla privacy, contatta il creatore tramite":"For project questions or privacy-related requests, contact the creator via",
+  "Questa informativa dovrà essere aggiornata con i dati effettivi del titolare, i recapiti dedicati, i provider scelti, le basi giuridiche e gli eventuali trasferimenti prima del lancio pubblico. Non sostituisce una verifica legale GDPR.":"This notice must be updated with the controller's actual details, dedicated contact information, selected providers, legal bases and any transfers before public launch. It does not replace a GDPR legal review.",
+  "Informativa del progetto · Ultimo aggiornamento: dicembre 2026":"Project notice · Last updated: December 2026",
+  "SECURITY & RESPONSIBLE USE":"SECURITY & RESPONSIBLE USE","Security & Responsible Disclosure":"Security & Responsible Disclosure",
+  "La sicurezza dello scanner e dei sistemi analizzati è una priorità. I'mPQCready è uno strumento di assessment TLS/PQC limitato e non un servizio di penetration testing.":"The security of the scanner and assessed systems is a priority. I'mPQCready is a limited TLS/PQC assessment tool, not a penetration-testing service.",
+  "Destinazioni consentite":"Allowed destinations",
+  "Sono accettati soltanto target HTTPS pubblicamente instradabili. Gli indirizzi privati, loopback, link-local, metadata e gli altri range special-use vengono rifiutati dai controlli applicativi.":"Only publicly routable HTTPS targets are accepted. Private, loopback, link-local, metadata and other special-use address ranges are rejected by application controls.",
+  "Controlli SSRF":"SSRF protections",
+  "Il nome viene risolto e verificato prima delle connessioni; le risposte DNS non pubbliche vengono rifiutate. I redirect non vengono seguiti e il numero di indirizzi e i test sono limitati.":"The hostname is resolved and validated before connections are made; non-public DNS responses are rejected. Redirects are not followed, and the number of addresses and tests is limited.",
+  "Controlli anti-abuso":"Abuse prevention",
+  "La distribuzione prevede rate limiting e limiti alle richieste simultanee a livello proxy, oltre a un limite di scansione concorrente nell'applicazione. Le policy di egress di rete devono essere attive in produzione.":"The deployment uses proxy-level rate limiting and concurrent-request limits, as well as an application-level concurrent scan limit. Network egress policies must be enabled in production.",
+  "Le statistiche pubbliche sono aggregate. Non viene esposta una cronologia individuale delle scansioni né vengono pubblicati hostname, IP o dettagli dei target.":"Public statistics are aggregated. No individual scan history is exposed, and no hostnames, IP addresses or target details are published.",
+  "Uso autorizzato":"Authorized use","Utilizza lo scanner esclusivamente su sistemi che possiedi o per i quali hai un'autorizzazione esplicita. Sei responsabile di verificare che la scansione sia consentita dalle policy del proprietario e dai requisiti applicabili. Non tentare di aggirare i limiti tecnici o usare il servizio per attività disruptive.":"Use the scanner only on systems you own or are explicitly authorized to test. You are responsible for ensuring that scanning is permitted by the owner's policies and applicable requirements. Do not bypass technical limits or use the service for disruptive activity.",
+  "Segnalazione responsabile di vulnerabilità":"Responsible vulnerability disclosure",
+  "Non accedere, modificare, cancellare o divulgare dati di altri utenti; interrompi il test non appena hai evidenza del problema.":"Do not access, modify, delete or disclose other users' data; stop testing as soon as you have evidence of the issue.",
+  "Non pubblicare dettagli tecnici, exploit o dati sensibili in issue o discussioni pubbliche.":"Do not publish technical details, exploits or sensitive data in public issues or discussions.",
+  "Per una segnalazione responsabile, contatta il creatore tramite":"For responsible disclosure, contact the creator via",
+  "per concordare un canale riservato prima di condividere dettagli.":"to agree on a private channel before sharing details.",
+  "Includi una descrizione riproducibile, impatto, versione/commit interessato e una prova minima non distruttiva. Evita di allegare dati personali o segreti.":"Include a reproducible description, impact, affected version/commit and minimal non-destructive proof. Avoid attaching personal data or secrets.",
+  "Il progetto è indipendente e al momento non dichiara un programma bug bounty, un SLA di risposta o una certificazione di sicurezza. La ricezione di una segnalazione non implica un impegno di ricompensa o una tempistica specifica; l'obiettivo è valutarla e coordinare una correzione responsabile.":"The project is independent and currently does not offer a bug bounty program, response SLA or security certification. Receiving a report does not imply a reward or a specific timeline; the goal is to assess it and coordinate a responsible fix.",
+  "Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.":"Scan only systems you are authorized to test.",
+  "Home":"Home","Methodology":"Methodology","Knowledge":"Knowledge","Technical":"Technical","Privacy":"Privacy","Security":"Security","Statistics":"Statistics",
+  "SCANSIONE…":"SCANNING…","ANALIZZA →":"ANALYZE →","Esporta assessment":"Export assessment",
+  "Connect on LinkedIn ↗":"Connect on LinkedIn ↗","Found this useful?":"Found this useful?"
+};
+
+function localizeNode(node: React.ReactNode, language: Language): React.ReactNode {
+  if (language === "it") return node;
+  if (typeof node === "string") {
+    const trimmed = node.trim();
+    const translated = translations[trimmed];
+    if (!translated) return node;
+    return node.startsWith(" ") || node.endsWith(" ") ? translated : translated;
+  }
+  if (Array.isArray(node)) return node.map((child) => localizeNode(child, language));
+  if (React.isValidElement(node)) {
+    const props = node.props as { children?: React.ReactNode };
+    return React.cloneElement(node, undefined, localizeNode(props.children, language));
+  }
+  return node;
+}
+
 type Result = {
   target: { host: string; port: number; scheme: string };
   verdict: "ready" | "near" | "far";
@@ -116,6 +283,13 @@ export function PqcApp() {
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState<"html" | "pdf" | null>(null);
   const [includeFullEvidence, setIncludeFullEvidence] = useState(false);
+  const [language, setLanguage] = useState<Language>(() => {
+    const saved = window.localStorage.getItem("impqcready-language");
+    if (saved === "it" || saved === "en") return saved;
+    return (navigator.languages?.length ? navigator.languages : [navigator.language]).some(value => value.toLowerCase().startsWith("it")) ? "it" : "en";
+  });
+
+  useEffect(() => { window.localStorage.setItem("impqcready-language", language); }, [language]);
 
   async function scan(event: React.FormEvent) {
     event.preventDefault();
@@ -172,8 +346,8 @@ export function PqcApp() {
     ["Indicatori PKI pubblica", String(result.summary.pki_public_indicators ?? "Non verificati")]
   ] : [];
 
-  return <main className="pqc-shell">
-    <header className={`pqc-header${page ? " pqc-header--info" : ""}`}><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="/">Home</a><a href="/?page=methodology">Methodology</a><a href="/?page=knowledge">Knowledge</a><a href="/?page=technical">Technical</a><a href="/?page=privacy">Privacy</a><a href="/?page=security">Security</a><a href="/?page=statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
+  return localizeNode(<main className="pqc-shell">
+    <header className={`pqc-header${page ? " pqc-header--info" : ""}`}><div className="language-switch" role="group" aria-label="Language"><button type="button" className={language === "it" ? "active" : ""} aria-pressed={language === "it"} onClick={() => setLanguage("it")}>IT</button><button type="button" className={language === "en" ? "active" : ""} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button></div><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="/">Home</a><a href="/?page=methodology">Methodology</a><a href="/?page=knowledge">Knowledge</a><a href="/?page=technical">Technical</a><a href="/?page=privacy">Privacy</a><a href="/?page=security">Security</a><a href="/?page=statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
 {!page && <>
     <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
@@ -407,7 +581,7 @@ export function PqcApp() {
 </>}
 
     <footer><strong>I'mPQCready</strong> · Independent Post-Quantum Readiness Assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.</footer>
-  </main>;
+  </main>, language) as React.ReactElement;
 }
 const rootElement = document.getElementById("pqc-root");
 if (rootElement) createRoot(rootElement).render(<PqcApp />);
