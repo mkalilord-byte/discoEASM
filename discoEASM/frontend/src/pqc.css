@@ -132,9 +132,10 @@ footer strong{color:#d9e7f6}
   hyphens: manual;
 }
 .info-section .info-lead {
-  max-width: 760px;
+  max-width: 100%;
+  width: 100%;
   font-size: 14px !important;
-  line-height: 1.9 !important;
+  line-height: 1.8 !important;
   text-wrap: pretty;
   overflow-wrap: normal;
 }
