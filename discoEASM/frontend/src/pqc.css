@@ -151,3 +151,6 @@ footer strong{color:#d9e7f6}
 .info-section {
   min-width: 0;
 }
+
+/* Supporting pages start directly below the navigation without its divider. */
+.pqc-header--info{border-bottom:0}
