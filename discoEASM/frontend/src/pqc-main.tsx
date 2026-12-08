@@ -168,6 +168,31 @@ const translations: Record<string, string> = {
   "Connect on LinkedIn ↗":"Connect on LinkedIn ↗","Found this useful?":"Found this useful?"
 };
 
+const STATUS_LABELS: Record<string, { it: string; en: string }> = {
+  not_observed: { it: "Non osservato", en: "Not observed" },
+  not_assessed: { it: "Non valutato", en: "Not assessed" },
+  inconclusive: { it: "Inconcludente", en: "Inconclusive" },
+  observed: { it: "Osservato", en: "Observed" },
+  supported: { it: "Supportato", en: "Supported" },
+  not_supported: { it: "Non supportato", en: "Not supported" },
+  not_verified: { it: "Non verificato", en: "Not verified" },
+  not_validated: { it: "Non validato", en: "Not validated" },
+  valid: { it: "Valido", en: "Valid" },
+  invalid: { it: "Non valido", en: "Invalid" },
+  trusted: { it: "Attendibile", en: "Trusted" },
+  untrusted: { it: "Non attendibile", en: "Untrusted" },
+  mixed_pq_and_classical_observed: { it: "Componenti PQC e classiche osservate", en: "PQC and classical components observed" },
+};
+
+function displayStatus(value: unknown, language: Language): string {
+  if (typeof value !== "string") return String(value ?? "—");
+  const normalized = value.trim().toLowerCase();
+  const known = STATUS_LABELS[normalized];
+  if (known) return known[language];
+  // Never expose internal snake_case identifiers in user-facing labels.
+  return value.replace(/_/g, " ");
+}
+
 function localizeNode(node: React.ReactNode, language: Language): React.ReactNode {
   if (language === "it") return node;
   if (typeof node === "string") {
@@ -353,12 +378,12 @@ export function PqcApp() {
   const statusLabel = result?.verdict === "ready" ? "READY" : result?.verdict === "near" ? "NEAR" : "FAR";
   const checks = result ? [
     ["TLS 1.3", result.summary.tls13 ? "Rilevato" : "Non rilevato"],
-    ["Validità certificato", String(result.summary.certificate_trust ?? "Non verificata")],
+    ["Validità certificato", displayStatus(result.summary.certificate_trust ?? "Non verificata", language)],
     ["PQC key exchange", result.summary.pqc_hybrid_key_exchange ? "Supportato" : "Non osservato"],
     ["PQC signature scheme", result.summary.pqc_signature_scheme_accepted ? "Supportato" : "Non osservato"],
-    ["Firma certificato PQC", String(result.summary.pqc_certificate_signature ?? "Non verificata")],
-    ["Public key certificato PQC", String(result.summary.pqc_certificate_public_key ?? "Non verificata")],
-    ["Indicatori PKI pubblica", String(result.summary.pki_public_indicators ?? "Non verificati")]
+    ["Firma certificato PQC", displayStatus(result.summary.pqc_certificate_signature ?? "Non verificata", language)],
+    ["Public key certificato PQC", displayStatus(result.summary.pqc_certificate_public_key ?? "Non verificata", language)],
+    ["Indicatori PKI pubblica", displayStatus(result.summary.pki_public_indicators ?? "Non verificati", language)]
   ] : [];
 
   return localizeNode(<main className="pqc-shell">
@@ -402,12 +427,12 @@ export function PqcApp() {
       </div>
       {result.readiness_profiles?.profiles && <><h3>Profili di readiness</h3>
         <div className="check-grid">{Object.entries(result.readiness_profiles.profiles).map(([name, item]) =>
-          <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{item.status}</strong><small>{item.description}</small></article>
+          <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{displayStatus(item.status, language)}</strong><small>{item.description}</small></article>
         )}</div>
       </>}
       {result.readiness_profiles?.dimensions && <><h3>Readiness per dimensione</h3>
         <div className="check-grid">{Object.entries(result.readiness_profiles.dimensions).map(([name, item]) =>
-          <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{item.status}</strong><small>{item.evidence.join(" · ")}</small></article>
+          <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{displayStatus(item.status, language)}</strong><small>{item.evidence.map((entry) => displayStatus(entry, language)).join(" · ")}</small></article>
         )}</div>
       </>}
       <h3>Dettagli tecnici</h3>
