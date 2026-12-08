@@ -116,3 +116,8 @@ footer strong{color:#d9e7f6}
 .site-nav a{font-size:10px}
 @media(max-width:900px){.pqc-header{height:auto;min-height:76px;flex-wrap:wrap;padding:12px 0}.site-nav{order:3;flex-basis:100%;justify-content:space-between;margin:0;gap:8px}.public-tag{margin-left:auto}}
 @media(max-width:560px){.site-nav{flex-wrap:wrap;justify-content:flex-start;column-gap:14px;row-gap:10px}.site-nav a{font-size:10px}}
+
+
+/* Keep the shortened home headline on one line, matching the scan form width. */
+.hero h1{font-size:clamp(30px,4.1vw,54px);line-height:1.08;white-space:nowrap;letter-spacing:-.05em}
+@media(max-width:680px){.hero h1{font-size:clamp(25px,6.1vw,40px);white-space:normal}}
