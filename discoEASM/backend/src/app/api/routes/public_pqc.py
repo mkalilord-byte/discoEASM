@@ -46,6 +46,8 @@ async def enforce_scan_rate_limit(client_ip: str) -> None:
                 _SCAN_REQUESTS_BY_IP[ip] = kept
             else:
                 del _SCAN_REQUESTS_BY_IP[ip]
+        if client_ip not in _SCAN_REQUESTS_BY_IP and len(_SCAN_REQUESTS_BY_IP) >= 10000:
+            raise HTTPException(503, detail='Rate limiter temporaneamente saturo; riprova più tardi.', headers={'Retry-After': '60'})
         timestamps = _SCAN_REQUESTS_BY_IP.setdefault(client_ip, [])
         minute = [stamp for stamp in timestamps if now - stamp < 60]
         if len(minute) >= SCAN_RATE_LIMIT_PER_MINUTE:
@@ -60,6 +62,8 @@ async def enforce_report_rate_limit(client_ip: str) -> None:
     now = time.monotonic()
     key = 'report:' + client_ip
     async with _RATE_LOCK:
+        if key not in _SCAN_REQUESTS_BY_IP and len(_SCAN_REQUESTS_BY_IP) >= 10000:
+            raise HTTPException(503, detail='Rate limiter temporaneamente saturo; riprova più tardi.', headers={'Retry-After': '60'})
         timestamps = _SCAN_REQUESTS_BY_IP.setdefault(key, [])
         timestamps[:] = [stamp for stamp in timestamps if now - stamp < 60]
         if len(timestamps) >= 10:
