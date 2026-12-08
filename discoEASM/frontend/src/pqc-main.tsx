@@ -23,6 +23,13 @@ const translations: Record<string, string> = {
   "Analisi esterna di TLS, certificati e capacità post-quantum. Nessun account richiesto.":"External assessment of TLS, certificates and post-quantum capabilities. No account required.",
   "Hostname o URL HTTPS":"HTTPS hostname or URL","Porta opzionale · Solo HTTPS · Destinazioni pubbliche":"Optional port · HTTPS only · Public destinations",
   "La tua privacy è una priorità.":"Your privacy comes first.",
+  "TLS 1.3 non è stato osservato.":"TLS 1.3 was not observed.",
+  "La catena TLS non è stata validata come trusted.":"The TLS certificate chain was not validated as trusted.",
+  "Nessun key exchange ibrido/PQC è stato negoziato con successo.":"No hybrid/PQC key exchange was successfully negotiated.",
+  "Nessuno schema di firma PQC è stato negoziato con successo.":"No PQC signature scheme was successfully negotiated.",
+  "La catena presentata non dimostra una firma del certificato PQC.":"The presented chain does not demonstrate a PQC certificate signature.",
+  "La catena presentata non dimostra una chiave pubblica PQC.":"The presented chain does not demonstrate a PQC public key.",
+  "TLS 1.3, trust e key exchange ibrido/PQC sono confermati; la catena presentata mostra firme e chiavi PQC.":"TLS 1.3, trust and hybrid/PQC key exchange are confirmed; the presented chain shows PQC signatures and keys.",
   "Non memorizziamo gli URL o gli hostname nei database e nelle statistiche dell'applicazione.":"We do not store URLs or hostnames in application databases or statistics.",
   "Il target viene elaborato temporaneamente per eseguire l'analisi; conserviamo soltanto statistiche aggregate, senza riferimenti ai sistemi analizzati.":"The target is processed temporarily to perform the assessment; we retain only aggregated statistics, with no references to the systems assessed.",
   "I provider infrastrutturali possono trattare metadati di connessione secondo le proprie policy: consulta la nostra":"Infrastructure providers may process connection metadata under their own policies: see our",
@@ -420,7 +427,7 @@ export function PqcApp() {
       </form>
       <div className="scan-privacy-note" role="note">
         <span aria-hidden="true">⌑</span>
-        <p><strong>La tua privacy è una priorità.</strong> Non memorizziamo gli URL o gli hostname nei database e nelle statistiche dell'applicazione. Il target viene elaborato temporaneamente per eseguire l'analisi; conserviamo soltanto statistiche aggregate, senza riferimenti ai sistemi analizzati. I provider infrastrutturali possono trattare metadati di connessione secondo le proprie policy: consulta la nostra <a href="#privacy">Privacy Policy</a>.</p>
+        {language === "it" ? <p><strong>La tua privacy è una priorità.</strong> Non memorizziamo gli URL o gli hostname nei database e nelle statistiche dell'applicazione. Il target viene elaborato temporaneamente per eseguire l'analisi; conserviamo soltanto statistiche aggregate, senza riferimenti ai sistemi analizzati. I provider infrastrutturali possono trattare metadati di connessione secondo le proprie policy: consulta la nostra <a href="#privacy">Privacy Policy</a>.</p> : <p><strong>Your privacy comes first.</strong> We do not store URLs or hostnames in application databases or statistics. The target is processed temporarily to perform the assessment; we retain only aggregated statistics, with no references to the systems assessed. Infrastructure providers may process connection metadata under their own policies: see our <a href="#privacy">Privacy Policy</a>.</p>}
       </div>
       {busy && <div className="progress"><span/> Verifica protocolli, certificato e negoziazione PQC…</div>}
       {error && <div className="error">{error}</div>}
