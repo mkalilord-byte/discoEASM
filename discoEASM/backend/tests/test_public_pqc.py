@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import socket
 
 import pytest
@@ -207,36 +208,33 @@ def test_mixed_pqc_and_classical_certificate_chain_is_partial_evidence():
     assert result["certificate_signatures"]["verdict"] == "classical_signature_observed"
 
 
-@pytest.mark.asyncio
-async def test_scan_rate_limit_blocks_fourth_request_in_one_minute():
+def test_scan_rate_limit_blocks_fourth_request_in_one_minute():
     key = "test-rate-limit-scan"
     public_pqc._SCAN_REQUESTS_BY_IP.pop(key, None)
     for _ in range(3):
-        await public_pqc.enforce_scan_rate_limit(key)
+        asyncio.run(public_pqc.enforce_scan_rate_limit(key))
     from fastapi import HTTPException
     with pytest.raises(HTTPException) as exc:
-        await public_pqc.enforce_scan_rate_limit(key)
+        asyncio.run(public_pqc.enforce_scan_rate_limit(key))
     assert exc.value.status_code == 429
     assert exc.value.headers["Retry-After"]
 
 
-@pytest.mark.asyncio
-async def test_scan_rate_limit_blocks_after_twenty_requests_in_one_hour():
+def test_scan_rate_limit_blocks_after_twenty_requests_in_one_hour():
     key = "test-rate-limit-hour"
     public_pqc._SCAN_REQUESTS_BY_IP[key] = [public_pqc.time.monotonic() - 61] * 20
     from fastapi import HTTPException
     with pytest.raises(HTTPException) as exc:
-        await public_pqc.enforce_scan_rate_limit(key)
+        asyncio.run(public_pqc.enforce_scan_rate_limit(key))
     assert exc.value.status_code == 429
 
 
-@pytest.mark.asyncio
-async def test_report_rate_limit_blocks_eleventh_export_in_one_minute():
+def test_report_rate_limit_blocks_eleventh_export_in_one_minute():
     key = "report:test-rate-limit-export"
     public_pqc._SCAN_REQUESTS_BY_IP.pop(key, None)
     for _ in range(10):
-        await public_pqc.enforce_report_rate_limit("test-rate-limit-export")
+        asyncio.run(public_pqc.enforce_report_rate_limit("test-rate-limit-export"))
     from fastapi import HTTPException
     with pytest.raises(HTTPException) as exc:
-        await public_pqc.enforce_report_rate_limit("test-rate-limit-export")
+        asyncio.run(public_pqc.enforce_report_rate_limit("test-rate-limit-export"))
     assert exc.value.status_code == 429
