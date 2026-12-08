@@ -106,3 +106,13 @@ footer strong{color:#d9e7f6}
 .method-post{color:#f3c987;background:#3a2b1d}.method-get{color:#83e5c4;background:#15352e}
 @media(max-width:760px){.knowledge-grid,.technical-endpoints{grid-template-columns:1fr}}
 @media(max-width:560px){.site-nav{gap:7px}.site-nav a{font-size:9px}}
+
+
+/* Home page: make the assessment the primary, full-width action. */
+.hero{max-width:1040px;margin:54px auto 48px}
+.scan-form{width:100%;margin-top:30px}
+.scan-privacy-note{max-width:100%}
+.site-nav{gap:12px}
+.site-nav a{font-size:10px}
+@media(max-width:900px){.pqc-header{height:auto;min-height:76px;flex-wrap:wrap;padding:12px 0}.site-nav{order:3;flex-basis:100%;justify-content:space-between;margin:0;gap:8px}.public-tag{margin-left:auto}}
+@media(max-width:560px){.site-nav{flex-wrap:wrap;justify-content:flex-start;column-gap:14px;row-gap:10px}.site-nav a{font-size:10px}}
