@@ -26,13 +26,14 @@ RUN python -m pip install --no-cache-dir --upgrade pip && \
       "cryptography>=45,<47" \
       "reportlab>=4.2,<5"
 
+COPY discoEASM/pqc-portal/main.py /app/main.py
 COPY discoEASM/backend/src/app/scanning/ /app/app/scanning/
 COPY discoEASM/backend/src/app/api/routes/public_pqc.py /app/app/api/routes/public_pqc.py
 COPY discoEASM/backend/src/app/api/routes/pqc_reports.py /app/app/api/routes/pqc_reports.py
 COPY discoEASM/backend/src/app/scanning/pqc_assessment.py /app/app/scanning/pqc_assessment.py
-RUN mkdir -p /app/app/__pycache__ /app/app/api /app/app/api/routes /app/static /tmp/pqc && \
+RUN mkdir -p /app/app/__pycache__ /app/app/api /app/app/api/routes /app/static /tmp/pqc /data && \
     touch /app/app/__init__.py /app/app/api/__init__.py /app/app/api/routes/__init__.py /app/app/scanning/__init__.py && \
-    chown -R 10001:10001 /app /tmp/pqc
+    chown -R 10001:10001 /app /tmp/pqc /data
 
 COPY --from=frontend-build --chown=10001:10001 /src/frontend/dist/ /app/static/
 RUN cp /app/static/pqc-readiness.html /app/static/index.html && chown -R 10001:10001 /app/static
