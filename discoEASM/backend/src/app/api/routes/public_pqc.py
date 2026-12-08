@@ -24,7 +24,13 @@ from app.scanning.public_statistics import public_statistics, record_scan
 
 logger = logging.getLogger("pqc.portal")
 router = APIRouter(tags=["public-pqc"])
-_SCAN_LIMIT = asyncio.Semaphore(1)
+
+MAX_CONCURRENT_SCANS = 5
+MAX_QUEUED_SCANS = 20
+SCAN_QUEUE_TIMEOUT_SECONDS = 30
+_SCAN_LIMIT = asyncio.Semaphore(MAX_CONCURRENT_SCANS)
+_QUEUE_LOCK = asyncio.Lock()
+_QUEUED_SCANS = 0
 MAX_DNS_ADDRESSES = 4
 
 
@@ -194,6 +200,8 @@ async def public_pqc_statistics():
 
 @router.post("/api/public/pqc-readiness")
 async def public_pqc_readiness(payload: PublicReadinessRequest):
+    global _QUEUED_SCANS
+
     try:
         host, port = _parse_target(payload.target, payload.port)
         addresses = resolve_public_addresses(host, allow_private_addresses=False, max_addresses=MAX_DNS_ADDRESSES)
@@ -202,14 +210,34 @@ async def public_pqc_readiness(payload: PublicReadinessRequest):
     except (ValueError, ScopeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    # Count waiters atomically so no more than MAX_QUEUED_SCANS requests
+    # can wait for a scan slot. Active scans are governed by the semaphore.
+    async with _QUEUE_LOCK:
+        if _QUEUED_SCANS >= MAX_QUEUED_SCANS:
+            raise HTTPException(
+                status_code=429,
+                detail="Coda scansioni piena. Riprova tra poco.",
+                headers={"Retry-After": str(SCAN_QUEUE_TIMEOUT_SECONDS)},
+            )
+        _QUEUED_SCANS += 1
+
+    acquired = False
     try:
-        await asyncio.wait_for(_SCAN_LIMIT.acquire(), timeout=30)
-    except asyncio.TimeoutError as exc:
-        raise HTTPException(
-            status_code=429,
-            detail="Scanner occupato. Tempo massimo di attesa superato; riprova tra poco.",
-            headers={"Retry-After": "30"},
-        ) from exc
+        try:
+            await asyncio.wait_for(
+                _SCAN_LIMIT.acquire(),
+                timeout=SCAN_QUEUE_TIMEOUT_SECONDS,
+            )
+            acquired = True
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(
+                status_code=429,
+                detail="Tempo massimo di attesa in coda superato; riprova tra poco.",
+                headers={"Retry-After": str(SCAN_QUEUE_TIMEOUT_SECONDS)},
+            ) from exc
+    finally:
+        async with _QUEUE_LOCK:
+            _QUEUED_SCANS -= 1
 
     try:
         try:
@@ -239,4 +267,5 @@ async def public_pqc_readiness(payload: PublicReadinessRequest):
             logger.exception("Unexpected public PQC scan failure")
             raise HTTPException(status_code=502, detail="Scansione non completata per un errore interno.") from exc
     finally:
-        _SCAN_LIMIT.release()
+        if acquired:
+            _SCAN_LIMIT.release()
