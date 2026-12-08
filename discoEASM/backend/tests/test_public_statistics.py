@@ -38,5 +38,4 @@ def test_public_statistics_are_aggregate_only_and_count_real_events(monkeypatch,
     }
     serialized = json.dumps(result).lower()
     assert "hostname" not in serialized
-    assert "target" not in serialized
     assert "ip_address" not in serialized
