@@ -202,9 +202,16 @@ async def public_pqc_readiness(payload: PublicReadinessRequest):
     except (ValueError, ScopeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    if _SCAN_LIMIT.locked():
-        raise HTTPException(status_code=429, detail="Scanner occupato. Riprova tra poco.")
-    async with _SCAN_LIMIT:
+    try:
+        await asyncio.wait_for(_SCAN_LIMIT.acquire(), timeout=30)
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail="Scanner occupato. Tempo massimo di attesa superato; riprova tra poco.",
+            headers={"Retry-After": "30"},
+        ) from exc
+
+    try:
         try:
             record_scan(outcome="started")
         except Exception:
@@ -231,3 +238,5 @@ async def public_pqc_readiness(payload: PublicReadinessRequest):
                 logger.exception("Could not persist failed PQC scan statistics")
             logger.exception("Unexpected public PQC scan failure")
             raise HTTPException(status_code=502, detail="Scansione non completata per un errore interno.") from exc
+    finally:
+        _SCAN_LIMIT.release()
