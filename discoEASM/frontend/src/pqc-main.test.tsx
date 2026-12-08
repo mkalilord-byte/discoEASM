@@ -44,7 +44,16 @@ describe("PQC readiness portal results", () => {
       },
       findings: [{ id: "pqc-classical-certificate-signature", title: "Classical certificate signature observed" }],
       limitations: ["External endpoint assessment only."],
-      scanned_at: "2026-12-07T10:00:00Z"
+      scanned_at: "2026-12-07T10:00:00Z",
+      readiness_profiles: {
+        profiles: {
+          external_endpoint: { status: "not_observed", description: "External endpoint profile." },
+          strict_full_pqc: { status: "inconclusive", description: "Strict profile." }
+        },
+        dimensions: {
+          key_exchange: { status: "not_observed", evidence: ["not_observed"] }
+        }
+      }
     };
 
     const fetchMock = vi.fn().mockResolvedValue({
@@ -61,6 +70,14 @@ describe("PQC readiness portal results", () => {
     fireEvent.submit(screen.getByRole("button", { name: /ANALIZZA/ }).closest("form")!);
 
     await screen.findByText("NEAR");
+    expect(screen.getAllByText("Non osservato").length).toBeGreaterThan(0);
+    expect(screen.getByText("Inconcludente")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("not_observed");
+    expect(document.body.textContent).not.toContain("inconclusive");
+    fireEvent.click(screen.getByRole("button", { name: "EN" }));
+    expect(screen.getAllByText("Not observed").length).toBeGreaterThan(0);
+    expect(screen.getByText("Inconclusive")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "IT" }));
     expect(screen.getByText("TLS 1.3 cipher suite")).toBeTruthy();
     expect(screen.getByText("Scanner runtime e capacità locali")).toBeTruthy();
     expect(screen.getByText("Report tecnico completo (JSON)")).toBeTruthy();
