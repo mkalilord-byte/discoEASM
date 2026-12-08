@@ -182,7 +182,23 @@ const STATUS_LABELS: Record<string, { it: string; en: string }> = {
   trusted: { it: "Attendibile", en: "Trusted" },
   untrusted: { it: "Non attendibile", en: "Untrusted" },
   mixed_pq_and_classical_observed: { it: "Componenti PQC e classiche osservate", en: "PQC and classical components observed" },
+  classical_signature_observed: { it: "Firma classica osservata", en: "Classical signature observed" },
+  classical_public_key_observed: { it: "Chiave pubblica classica osservata", en: "Classical public key observed" },
+  "public certificate evidence only": { it: "Solo evidenze del certificato pubblico", en: "Public certificate evidence only" },
+  "certificate chain, hostname and trust-store validation only": { it: "Solo verifica della catena, dell'hostname e dell'archivio CA", en: "Certificate chain, hostname and trust-store validation only" },
 };
+
+const PROFILE_LABELS: Record<string, { it: string; en: string }> = {
+  external_endpoint: { it: "Endpoint esterno", en: "External endpoint" },
+  strict_full_pqc: { it: "PQC completo rigoroso", en: "Strict full PQC" },
+  key_exchange: { it: "Scambio delle chiavi", en: "Key exchange" },
+  certificate_signature: { it: "Firma del certificato", en: "Certificate signature" },
+  certificate_public_key: { it: "Chiave pubblica del certificato", en: "Certificate public key" },
+};
+
+function displayLabel(value: string, language: Language): string {
+  return PROFILE_LABELS[value]?.[language] ?? value.replace(/_/g, " ");
+}
 
 function displayStatus(value: unknown, language: Language): string {
   if (typeof value !== "string") return String(value ?? "—");
@@ -414,7 +430,7 @@ export function PqcApp() {
         <div><div className="eyebrow">VALUTAZIONE COMPLESSIVA</div><h2>{statusLabel}</h2><p>{result.target.host}:{result.target.port} · {result.scanned_at ? new Date(result.scanned_at).toLocaleString() : "Appena completata"}</p></div>
         <div className="verdict-note">
           {result.verdict === "ready" ? "Segnali PQC completi osservati sull'endpoint." : result.verdict === "near" ? "Sono presenti alcuni prerequisiti e segnali PQC, ma restano lacune." : "L'endpoint non dimostra ancora una postura PQC sufficientemente avanzata."}
-          {result.verdict_reasons?.length ? <ul className="verdict-reasons">{result.verdict_reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul> : null}
+          {result.verdict_reasons?.length ? <ul className="verdict-reasons">{result.verdict_reasons.map((reason, index) => <li key={index}>{displayStatus(reason, language)}</li>)}</ul> : null}
         </div>
       </div>
       <h3>Indicatori principali</h3>
@@ -427,12 +443,12 @@ export function PqcApp() {
       </div>
       {result.readiness_profiles?.profiles && <><h3>Profili di readiness</h3>
         <div className="check-grid">{Object.entries(result.readiness_profiles.profiles).map(([name, item]) =>
-          <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{displayStatus(item.status, language)}</strong><small>{item.description}</small></article>
+          <article className="check" key={name}><span>{displayLabel(name, language)}</span><strong>{displayStatus(item.status, language)}</strong><small>{displayStatus(item.description, language)}</small></article>
         )}</div>
       </>}
       {result.readiness_profiles?.dimensions && <><h3>Readiness per dimensione</h3>
         <div className="check-grid">{Object.entries(result.readiness_profiles.dimensions).map(([name, item]) =>
-          <article className="check" key={name}><span>{name.replaceAll("_", " ")}</span><strong>{displayStatus(item.status, language)}</strong><small>{item.evidence.map((entry) => displayStatus(entry, language)).join(" · ")}</small></article>
+          <article className="check" key={name}><span>{displayLabel(name, language)}</span><strong>{displayStatus(item.status, language)}</strong><small>{item.evidence.map((entry) => displayStatus(entry, language)).join(" · ")}</small></article>
         )}</div>
       </>}
       <h3>Dettagli tecnici</h3>
