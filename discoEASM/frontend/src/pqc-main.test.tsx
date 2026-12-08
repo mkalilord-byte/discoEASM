@@ -65,11 +65,12 @@ describe("PQC readiness portal results", () => {
     window.localStorage.setItem("impqcready-language", "it");
     render(<PqcApp />);
     fireEvent.change(screen.getByLabelText("Hostname o URL HTTPS"), {
-      target: { value: "example.com" }
+      target: { value: "  HTTPS://example.com/  " }
     });
     fireEvent.submit(screen.getByRole("button", { name: /ANALIZZA/ }).closest("form")!);
 
     await screen.findByText("NEAR");
+    expect(fetchMock).toHaveBeenCalledWith("/api/public/pqc-readiness", expect.objectContaining({ body: JSON.stringify({ target: "example.com" }) }));
     expect(screen.getAllByText("Non osservato").length).toBeGreaterThan(0);
     expect(screen.getByText("Inconcludente")).toBeTruthy();
     expect(screen.getByText("Firma classica osservata")).toBeTruthy();
