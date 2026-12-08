@@ -112,17 +112,26 @@ def _pdf_document(scan: dict[str, Any], digest: str, generated: str, include_ful
     buffer = BytesIO()
     doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=17*mm, leftMargin=17*mm, topMargin=16*mm, bottomMargin=16*mm, title="PQC Readiness Assessment", author="I’mPQCready")
     styles = getSampleStyleSheet()
-    styles.add(ParagraphStyle(name="CoverTitle", parent=styles["Title"], alignment=TA_CENTER, textColor=colors.HexColor("#18384b"), spaceAfter=8))
-    styles.add(ParagraphStyle(name="Small", parent=styles["BodyText"], fontSize=8, leading=10, textColor=colors.HexColor("#526171")))
-    styles.add(ParagraphStyle(name="Section", parent=styles["Heading2"], textColor=colors.HexColor("#245b78"), spaceBefore=14, spaceAfter=7))
-    styles.add(ParagraphStyle(name="Cell", parent=styles["BodyText"], fontSize=8, leading=10, wordWrap="CJK"))
+    navy = colors.HexColor("#101b2c")
+    accent = colors.HexColor("#c9f36a")
+    muted = colors.HexColor("#607086")
+    styles.add(ParagraphStyle(name="CoverTitle", parent=styles["Title"], alignment=TA_LEFT, textColor=colors.white, fontSize=23, leading=27, spaceAfter=5))
+    styles.add(ParagraphStyle(name="CoverMeta", parent=styles["BodyText"], textColor=colors.HexColor("#d4dfeb"), fontSize=9, leading=13))
+    styles.add(ParagraphStyle(name="Verdict", parent=styles["Heading1"], alignment=TA_CENTER, textColor=accent, fontSize=18, leading=22))
+    styles.add(ParagraphStyle(name="Small", parent=styles["BodyText"], fontSize=8, leading=11, textColor=muted))
+    styles.add(ParagraphStyle(name="Section", parent=styles["Heading2"], textColor=colors.HexColor("#245b78"), fontSize=14, leading=18, spaceBefore=15, spaceAfter=8, keepWithNext=True))
+    styles.add(ParagraphStyle(name="Cell", parent=styles["BodyText"], fontSize=8, leading=11, wordWrap="CJK"))
+    styles.add(ParagraphStyle(name="BodyCompact", parent=styles["BodyText"], fontSize=9, leading=13, spaceAfter=4))
     story = []
     _, verdict, display_host = _validate(scan)
-    story += [Paragraph("I’MPQCREADY  /  POST-QUANTUM CRYPTOGRAPHY", styles["Small"]), Spacer(1, 5*mm),
-              Paragraph("PQC Readiness Assessment", styles["CoverTitle"]),
-              Paragraph(f"<b>{escape(display_host)}</b> · Port {escape(str(scan.get('target', {}).get('port', '443')))}", styles["Heading2"]),
-              Paragraph(f"<b>VERDICT: {verdict}</b>", styles["Heading1"]),
-              Paragraph(f"Scanned: {escape(str(scan.get('scanned_at', 'unknown')))} · Generated: {escape(generated)}", styles["Small"])]
+    verdict_color = {"READY": colors.HexColor("#dff5b0"), "NEAR": colors.HexColor("#d9f3f1"), "FAR": colors.HexColor("#f8e6d3")}[verdict]
+    cover = Table([[Paragraph("I’MPQCREADY  /  POST-QUANTUM CRYPTOGRAPHY", styles["CoverMeta"]),
+                    Paragraph(verdict, ParagraphStyle("CoverVerdict", parent=styles["Verdict"], textColor=accent))],
+                   [Paragraph("PQC Readiness Assessment", styles["CoverTitle"]),
+                    Paragraph("EXTERNAL ASSESSMENT", ParagraphStyle("CoverTag", parent=styles["CoverMeta"], alignment=TA_CENTER))],
+                   [Paragraph(f"<b>{escape(display_host)}</b> · Port {escape(str(scan.get('target', {}).get('port', '443')))}<br/>Scanned: {escape(str(scan.get('scanned_at', 'unknown')))}<br/>Report generated: {escape(generated)}", styles["CoverMeta"]), ""]], colWidths=[116*mm,54*mm])
+    cover.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),navy),("BOX",(0,0),(-1,-1),0,navy),("SPAN",(0,2),(1,2)),("VALIGN",(0,0),(-1,-1),"MIDDLE"),("LEFTPADDING",(0,0),(-1,-1),13),("RIGHTPADDING",(0,0),(-1,-1),13),("TOPPADDING",(0,0),(-1,-1),10),("BOTTOMPADDING",(0,0),(-1,-1),10)]))
+    story += [cover, Spacer(1, 7*mm)]
     summary = scan.get("summary") if isinstance(scan.get("summary"), dict) else {}
     data = [[Paragraph("<b>Indicator</b>", styles["Cell"]), Paragraph("<b>Observed value</b>", styles["Cell"])]]
     data += [[Paragraph(escape(str(key.replace("_", " ").title())), styles["Cell"]), Paragraph(escape(str(value)), styles["Cell"])] for key, value in summary.items()]
@@ -162,7 +171,19 @@ def _pdf_document(scan: dict[str, Any], digest: str, generated: str, include_ful
     story += [Spacer(1, 5*mm), Paragraph("Limitations", styles["Section"]),
               Paragraph("Point-in-time external assessment, not a PKI certification. Internal CA governance, HSM controls and crypto agility are not remotely verifiable. Failed probes are inconclusive. Client-submitted scan data is not cryptographically attested by this export service.", styles["Small"]),
               Paragraph(f"Evidence SHA-256: {digest}", styles["Small"])]
-    doc.build(story)
+    def draw_page(canvas, document):
+        canvas.saveState()
+        width, height = A4
+        canvas.setStrokeColor(colors.HexColor("#dce3e9"))
+        canvas.setLineWidth(0.5)
+        canvas.line(17*mm, 12*mm, width-17*mm, 12*mm)
+        canvas.setFont("Helvetica", 7)
+        canvas.setFillColor(muted)
+        canvas.drawString(17*mm, 8*mm, "I’mPQCready  ·  PQC Readiness Assessment")
+        canvas.drawRightString(width-17*mm, 8*mm, f"Page {document.page}")
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=draw_page, onLaterPages=draw_page)
     return buffer.getvalue()
 
 
