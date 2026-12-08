@@ -173,7 +173,7 @@ export function PqcApp() {
   ] : [];
 
   return <main className="pqc-shell">
-    <header className="pqc-header"><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="/">Home</a><a href="/?page=methodology">Methodology</a><a href="/?page=knowledge">Knowledge</a><a href="/?page=technical">Technical</a><a href="/?page=privacy">Privacy</a><a href="/?page=security">Security</a><a href="/?page=statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
+    <header className={`pqc-header${page ? " pqc-header--info" : ""}`}><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="/">Home</a><a href="/?page=methodology">Methodology</a><a href="/?page=knowledge">Knowledge</a><a href="/?page=technical">Technical</a><a href="/?page=privacy">Privacy</a><a href="/?page=security">Security</a><a href="/?page=statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
 {!page && <>
     <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
