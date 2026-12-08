@@ -111,3 +111,13 @@ footer strong{color:#d9e7f6}
 @media(max-width:680px){.hero h1{font-size:clamp(25px,6.1vw,40px);white-space:normal}}
 /* Align creator and support cards with the assessment panel above. */
 .creator-section{max-width:1040px;width:100%;margin-left:auto;margin-right:auto}
+
+/* Align assessment results to the same content grid as the scan form. */
+.results{max-width:1040px;width:100%;margin-left:auto;margin-right:auto}
+.export-actions{align-items:center}
+.evidence-toggle{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #35465c;border-radius:8px;background:#0d1828;cursor:pointer}
+.evidence-toggle input{width:16px;height:16px;accent-color:#c9f36a;flex:0 0 auto}
+.evidence-toggle span{display:flex;flex-direction:column;gap:3px}
+.evidence-toggle strong{font-size:11px;color:#dce7f5}
+.evidence-toggle small{font-size:10px;color:#91a1b5;line-height:1.4}
+@media(max-width:680px){.results{width:100%}.evidence-toggle{flex:1;min-width:100%}}
