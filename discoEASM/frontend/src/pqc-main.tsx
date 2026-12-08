@@ -115,6 +115,7 @@ export function PqcApp() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState<"html" | "pdf" | null>(null);
+  const [includeFullEvidence, setIncludeFullEvidence] = useState(false);
 
   async function scan(event: React.FormEvent) {
     event.preventDefault();
@@ -139,7 +140,7 @@ export function PqcApp() {
       const response = await fetch(`/api/public/pqc-readiness/report/${format}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scan_result: result })
+        body: JSON.stringify({ scan_result: result, include_full_evidence: includeFullEvidence })
       });
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
@@ -205,7 +206,8 @@ export function PqcApp() {
       <h3>Indicatori principali</h3>
       <div className="check-grid">{checks.map(([name,value])=><article className="check" key={name}><span>{name}</span><strong>{value}</strong></article>)}</div>
       <div className="export-actions" aria-label="Esporta report">
-        <div><strong>Esporta assessment</strong><small>Report con riepilogo, evidenze, finding e limiti.</small></div>
+        <div><strong>Esporta assessment</strong><small>Report compatto oppure con evidenze tecniche complete.</small></div>
+        <label className="evidence-toggle"><input type="checkbox" checked={includeFullEvidence} onChange={e => setIncludeFullEvidence(e.target.checked)} /><span><strong>Full technical evidence</strong><small>Includi inventario e dati tecnici completi</small></span></label>
         <button type="button" onClick={() => exportReport("pdf")} disabled={exporting !== null}>{exporting === "pdf" ? "GENERAZIONE PDF…" : "↓ PDF"}</button>
         <button type="button" className="secondary" onClick={() => exportReport("html")} disabled={exporting !== null}>{exporting === "html" ? "GENERAZIONE HTML…" : "↓ HTML"}</button>
       </div>
@@ -262,7 +264,7 @@ export function PqcApp() {
     <section className="info-section" id="technical" aria-labelledby="technical-title">
       <div className="eyebrow">UNDER THE HOOD</div>
       <h2 id="technical-title">Technical Information</h2>
-      <p className="info-lead">I'mPQCready è un portale pubblico autonomo per l'assessment TLS/PQC. Questa panoramica descrive i componenti e le interfacce della versione corrente, senza confonderli con il prodotto discoEASM completo.</p>
+      <p className="info-lead">I'mPQCready è un portale pubblico autonomo per l'assessment TLS/PQC. Questa panoramica descrive i componenti e le interfacce della versione corrente, con una panoramica dei componenti e delle interfacce pubbliche.</p>
       <div className="info-grid">
         <article className="info-card"><h3>Frontend</h3><p>Interfaccia React/TypeScript per invio del target, visualizzazione dei verdict e delle evidenze, consultazione dei profili e generazione dei report. Non richiede un account.</p></article>
         <article className="info-card"><h3>Standalone API</h3><p>Servizio FastAPI dedicato al portale pubblico. Il deployment standalone è separato dai servizi autenticati e dalle dipendenze PostgreSQL/Redis/Celery del prodotto principale.</p></article>
@@ -287,7 +289,7 @@ export function PqcApp() {
       </ul>
       <h3>Test e verificabilità</h3>
       <p>Il repository include test automatici backend/frontend e un laboratorio TLS locale basato su server temporanei OpenSSL, certificati di test e trust store dedicato. Gli scenari coprono configurazioni classiche, ibride e PQC, oltre a casi di confine come certificati scaduti, CA non attendibili, hostname errato, intermedi mancanti e TLS 1.2-only. I test del laboratorio non richiedono scansioni di host Internet.</p>
-      <p className="reference-links"><a href="https://github.com/mkalilord-byte/discoEASM/tree/feature/pqc-readiness-portal" target="_blank" rel="noopener noreferrer">Codice sorgente · branch del portale</a> · <a href="https://github.com/mkalilord-byte/discoEASM/actions" target="_blank" rel="noopener noreferrer">Workflow CI</a> · <a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">TLS 1.3 RFC 8446</a>.</p>
+      <p className="reference-links"><a href="https://www.rfc-editor.org/rfc/rfc8446" target="_blank" rel="noopener noreferrer">TLS 1.3 · RFC 8446</a>.</p>
     </section>
 </>}
 
@@ -367,11 +369,11 @@ export function PqcApp() {
       <ol>
         <li>Non accedere, modificare, cancellare o divulgare dati di altri utenti; interrompi il test non appena hai evidenza del problema.</li>
         <li>Non pubblicare dettagli tecnici, exploit o dati sensibili in issue o discussioni pubbliche.</li>
-        <li>Invia una segnalazione privata tramite <a href="https://github.com/mkalilord-byte/discoEASM/security/advisories/new" target="_blank" rel="noopener noreferrer">GitHub Security Advisories</a> se la funzione di private vulnerability reporting è disponibile per il repository. In alternativa, contatta il creatore tramite <a href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">LinkedIn</a> per concordare un canale riservato prima di condividere dettagli.</li>
+        <li>Per una segnalazione responsabile, contatta il creatore tramite <a href="https://www.linkedin.com/in/mauroscozzafava/" target="_blank" rel="noopener noreferrer">LinkedIn</a> per concordare un canale riservato prima di condividere dettagli.</li>
         <li>Includi una descrizione riproducibile, impatto, versione/commit interessato e una prova minima non distruttiva. Evita di allegare dati personali o segreti.</li>
       </ol>
       <p>Il progetto è indipendente e al momento non dichiara un programma bug bounty, un SLA di risposta o una certificazione di sicurezza. La ricezione di una segnalazione non implica un impegno di ricompensa o una tempistica specifica; l'obiettivo è valutarla e coordinare una correzione responsabile.</p>
-      <p className="reference-links"><a href="https://github.com/mkalilord-byte/discoEASM" target="_blank" rel="noopener noreferrer">Repository e codice sorgente</a> · <a href="https://github.com/mkalilord-byte/discoEASM/security" target="_blank" rel="noopener noreferrer">Security del repository</a>.</p>
+      
     </section>
 
 </>}
