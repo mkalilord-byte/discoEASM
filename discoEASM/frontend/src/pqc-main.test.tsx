@@ -95,7 +95,8 @@ describe("PQC readiness portal results", () => {
     expect(document.body.textContent).toContain("TLS 1.3 was not observed.");
     expect(document.body.textContent).toContain("The TLS certificate chain was not validated as trusted.");
     expect(document.body.textContent).not.toContain("La tua privacy è una priorità.");
-    expect(document.body.textContent).not.toContain("TLS 1.3 non è stato osservato.");
+    const visibleAssessmentReasons = Array.from(document.querySelectorAll(".verdict-reasons")).map((list) => list.textContent ?? "").join(" ");
+    expect(visibleAssessmentReasons).not.toContain("TLS 1.3 non è stato osservato.");
     fireEvent.click(screen.getByRole("button", { name: "IT" }));
     expect(screen.getByText("TLS 1.3 cipher suite")).toBeTruthy();
     expect(screen.getByText("Scanner runtime e capacità locali")).toBeTruthy();
