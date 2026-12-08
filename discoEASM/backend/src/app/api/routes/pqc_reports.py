@@ -126,7 +126,6 @@ def _pdf_document(scan: dict[str, Any], digest: str, generated: str, include_ful
     styles.add(ParagraphStyle(name="BodyCompact", parent=styles["BodyText"], fontSize=9, leading=13, spaceAfter=4))
     story = []
     _, verdict, display_host = _validate(scan)
-    verdict_color = {"READY": colors.HexColor("#dff5b0"), "NEAR": colors.HexColor("#d9f3f1"), "FAR": colors.HexColor("#f8e6d3")}[verdict]
     cover = Table([[Paragraph("I’MPQCREADY  /  POST-QUANTUM CRYPTOGRAPHY", styles["CoverMeta"]),
                     Paragraph(verdict, ParagraphStyle("CoverVerdict", parent=styles["Verdict"], textColor=accent))],
                    [Paragraph("PQC Readiness Assessment", styles["CoverTitle"]),
