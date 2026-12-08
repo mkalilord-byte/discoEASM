@@ -10,7 +10,7 @@ from io import BytesIO
 from typing import Any
 from xml.sax.saxutils import escape
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from reportlab.lib import colors
@@ -21,6 +21,8 @@ from reportlab.lib.units import mm
 from reportlab.platypus import (
     SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Preformatted, PageBreak
 )
+
+from app.api.routes.public_pqc import enforce_report_rate_limit
 
 router = APIRouter(tags=["pqc-reports"])
 MAX_REPORT_BYTES = 512 * 1024
@@ -188,7 +190,9 @@ def _pdf_document(scan: dict[str, Any], digest: str, generated: str, include_ful
 
 
 @router.post("/api/public/pqc-readiness/report/{format}")
-async def export_pqc_report(format: str, payload: ReportRequest):
+async def export_pqc_report(format: str, payload: ReportRequest, request: Request):
+    client_ip = request.client.host if request.client else 'unknown'
+    await enforce_report_rate_limit(client_ip)
     if format not in ("html", "pdf"):
         raise HTTPException(status_code=404, detail="Formato report non supportato.")
     scan = payload.scan_result
