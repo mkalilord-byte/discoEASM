@@ -312,7 +312,7 @@ export function PqcApp() {
     return (navigator.language || "en").toLowerCase().startsWith("it") ? "it" : "en";
   });
 
-  useEffect(() => { window.localStorage.setItem("impqcready-language", language); }, [language]);
+  useEffect(() => { window.localStorage.setItem("impqcready-language", language); document.documentElement.lang = language; }, [language]);
 
   async function scan(event: React.FormEvent) {
     event.preventDefault();
@@ -370,7 +370,7 @@ export function PqcApp() {
   ] : [];
 
   return localizeNode(<main className="pqc-shell">
-    <header className={`pqc-header${page ? " pqc-header--info" : ""}`}><div className="language-switch" role="group" aria-label="Language"><button type="button" className={language === "it" ? "active" : ""} aria-pressed={language === "it"} onClick={() => setLanguage("it")}>IT</button><button type="button" className={language === "en" ? "active" : ""} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button></div><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="/">Home</a><a href="/?page=methodology">Methodology</a><a href="/?page=knowledge">Knowledge</a><a href="/?page=technical">Technical</a><a href="/?page=privacy">Privacy</a><a href="/?page=security">Security</a><a href="/?page=statistics">Statistics</a></nav><span className="public-tag">PUBLIC ASSESSMENT</span></header>
+    <header className={`pqc-header${page ? " pqc-header--info" : ""}`}><a className="brand-lockup" href="/" aria-label="I'mPQCready home"><img src="/impqcready-mark.svg" alt="" /><span className="brand-name">I’m<span>PQC</span>ready</span></a><span className="brand-subtitle">PQC READINESS PORTAL</span><nav className="site-nav" aria-label="Navigazione principale"><a href="/">Home</a><a href="/?page=methodology">Methodology</a><a href="/?page=knowledge">Knowledge</a><a href="/?page=technical">Technical</a><a href="/?page=privacy">Privacy</a><a href="/?page=security">Security</a><a href="/?page=statistics">Statistics</a></nav><div className="language-switch" role="group" aria-label="Language"><button type="button" className={language === "it" ? "active" : ""} aria-pressed={language === "it"} onClick={() => setLanguage("it")}>IT</button><button type="button" className={language === "en" ? "active" : ""} aria-pressed={language === "en"} onClick={() => setLanguage("en")}>EN</button></div><span className="public-tag">PUBLIC ASSESSMENT</span></header>
 {!page && <>
     <section className="hero">
       <div className="eyebrow">POST-QUANTUM CRYPTOGRAPHY</div>
