@@ -25,13 +25,32 @@ Il namespace e il servizio sono indipendenti da PostgreSQL, Redis, Celery, JWT e
 
 ## Anti-abuso e confini di rete
 
+### Limiti applicativi (standalone Docker)
+
+Il portale standalone applica ulteriori limiti nel processo FastAPI:
+
+- Massimo **5 scansioni attive** e **20 richieste in attesa**; attesa massima in coda **30 secondi**.
+- Massimo **3 richieste di scansione al minuto per IP** e **20 all'ora per IP**.
+- Massimo **10 esportazioni HTML/PDF al minuto per IP**.
+- Le richieste oltre soglia ricevono HTTP 429 con header `Retry-After`.
+- I contatori sono in memoria, non persistono IP o cronologia e vengono azzerati al riavvio.
+
+Questi limiti applicativi sono **per processo**, non globali tra più worker o repliche. Il Dockerfile avvia Uvicorn con un solo worker: mantenere un solo worker e una sola replica finché non viene introdotto un rate limiter condiviso (Redis o WAF/API gateway). Non aumentare il numero di repliche per aumentare il throughput senza prima spostare contatori e coda su un servizio condiviso.
+
+L'indirizzo usato per il rate limit è il peer TCP visto dall'applicazione. Non vengono accettati `X-Forwarded-For` o altri header controllabili dal client. In produzione, configurare il reverse proxy per validare e inoltrare l'IP client reale e configurare la fiducia nei proxy solo per gli indirizzi del proxy stesso; verificare che l'applicazione non sia raggiungibile aggirando il proxy.
+
+### Protezioni per il deployment Kubernetes
+
 - Il rate limit HTTP è applicato da Traefik alla sola API: 1 richiesta/s per IP, burst 2 e massimo 2 richieste simultanee. Le repliche applicative non mantengono contatori locali.
-- Perché il contatore Traefik sia condiviso tra tutte le repliche applicative, mantenere il controller Traefik a **una replica**. Se si scala Traefik, spostare il rate limit su un WAF/API gateway con contatori condivisi (ad esempio una regola WAF Cloudflare) prima di aumentare le repliche.
+- Perché il contatore Traefik sia condiviso tra tutte le repliche applicative, mantenere il controller Traefik a **una replica**. Se si scala Traefik, spostare il rate limit su un WAF/API gateway con contatori condivisi prima di aumentare le repliche.
 - Configurare Traefik per preservare l'IP client reale e fidarsi solo dei proxy/LB a monte. Non esporre direttamente il Service o la porta 8000.
 - La CiliumNetworkPolicy consente DNS verso CoreDNS e TCP soltanto verso CIDR globali, escludendo reti private, loopback, link-local, metadata e range special-use; UDP applicativo è negato.
 - Le sonde rifiutano risposte DNS che contengono indirizzi non globali e i redirect HTTP non vengono seguiti.
-- Non usare questa policy come sostituto del controllo SSRF applicativo: entrambi i livelli sono richiesti.
-- Monitorare CPU, memoria, durata delle scansioni, errori e 429. Impostare limiti anche sul WAF e sul load balancer.
+- Non usare la policy di rete come sostituto del controllo SSRF applicativo: entrambi i livelli sono richiesti.
+
+### Configurazione per l'esposizione Internet
+
+Prima del lancio, mettere il portale dietro Cloudflare o un WAF equivalente e configurare regole dedicate per `POST /api/public/pqc-readiness` e gli endpoint di export. Il rate limit applicativo è una seconda barriera, non una protezione DDoS: non sostituisce WAF, firewall ingress/egress, limiti del provider VPS e monitoraggio di CPU, memoria, durata delle scansioni, errori e risposte 429.
 
 ## Limiti tecnici del verdetto
 
