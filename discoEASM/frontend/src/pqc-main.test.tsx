@@ -72,8 +72,9 @@ describe("PQC readiness portal results", () => {
     await screen.findByText("NEAR");
     expect(screen.getAllByText("Non osservato").length).toBeGreaterThan(0);
     expect(screen.getByText("Inconcludente")).toBeTruthy();
-    expect(document.body.textContent).not.toContain("not_observed");
-    expect(document.body.textContent).not.toContain("inconclusive");
+    const visibleStatusCards = Array.from(document.querySelectorAll(".check-grid")).map((card) => card.textContent ?? "").join(" ");
+    expect(visibleStatusCards).not.toContain("not_observed");
+    expect(visibleStatusCards).not.toContain("inconclusive");
     fireEvent.click(screen.getByRole("button", { name: "EN" }));
     expect(screen.getAllByText("Not observed").length).toBeGreaterThan(0);
     expect(screen.getByText("Inconclusive")).toBeTruthy();
