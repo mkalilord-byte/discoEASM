@@ -114,3 +114,23 @@ describe("PQC readiness portal results", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("information page localization", () => {
+  it("renders methodology and technical page copy in English", () => {
+    window.localStorage.setItem("impqcready-language", "en");
+    window.history.replaceState({}, "", "/?page=methodology");
+    const methodology = render(<PqcApp />);
+    expect(document.body.textContent).toContain("Beware of inconclusive results.");
+    expect(document.body.textContent).toContain("A failed candidate handshake does not prove that support is absent:");
+    expect(document.body.textContent).toContain("Inconclusive, not observed and not assessed dimensions are not interchangeable.");
+    expect(document.body.textContent).not.toContain("Un handshake candidato fallito");
+    methodology.unmount();
+
+    window.history.replaceState({}, "", "/?page=technical");
+    const technical = render(<PqcApp />);
+    expect(document.body.textContent).toContain("Testing and verifiability");
+    expect(document.body.textContent).toContain("The repository includes automated backend/frontend tests and a local TLS lab");
+    expect(document.body.textContent).toContain("The lab tests do not require scans of Internet hosts.");
+    expect(document.body.textContent).not.toContain("Il repository include test automatici backend/frontend");
+  });
+});
