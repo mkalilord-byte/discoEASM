@@ -10,7 +10,7 @@ import logging
 import time
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
@@ -32,6 +32,41 @@ _SCAN_LIMIT = asyncio.Semaphore(MAX_CONCURRENT_SCANS)
 _QUEUE_LOCK = asyncio.Lock()
 _QUEUED_SCANS = 0
 MAX_DNS_ADDRESSES = 4
+SCAN_RATE_LIMIT_PER_MINUTE = 3
+SCAN_RATE_LIMIT_PER_HOUR = 20
+_RATE_LOCK = asyncio.Lock()
+_SCAN_REQUESTS_BY_IP: dict[str, list[float]] = {}
+
+async def enforce_scan_rate_limit(client_ip: str) -> None:
+    now = time.monotonic()
+    async with _RATE_LOCK:
+        for ip in list(_SCAN_REQUESTS_BY_IP):
+            kept = [stamp for stamp in _SCAN_REQUESTS_BY_IP[ip] if now - stamp < 3600]
+            if kept:
+                _SCAN_REQUESTS_BY_IP[ip] = kept
+            else:
+                del _SCAN_REQUESTS_BY_IP[ip]
+        timestamps = _SCAN_REQUESTS_BY_IP.setdefault(client_ip, [])
+        minute = [stamp for stamp in timestamps if now - stamp < 60]
+        if len(minute) >= SCAN_RATE_LIMIT_PER_MINUTE:
+            retry = max(1, int(60 - (now - minute[0])))
+            raise HTTPException(429, detail='Limite raggiunto: massimo 3 scansioni al minuto per IP.', headers={'Retry-After': str(retry)})
+        if len(timestamps) >= SCAN_RATE_LIMIT_PER_HOUR:
+            retry = max(1, int(3600 - (now - timestamps[0])))
+            raise HTTPException(429, detail='Limite raggiunto: massimo 20 scansioni all’ora per IP.', headers={'Retry-After': str(retry)})
+        timestamps.append(now)
+
+async def enforce_report_rate_limit(client_ip: str) -> None:
+    now = time.monotonic()
+    key = 'report:' + client_ip
+    async with _RATE_LOCK:
+        timestamps = _SCAN_REQUESTS_BY_IP.setdefault(key, [])
+        timestamps[:] = [stamp for stamp in timestamps if now - stamp < 60]
+        if len(timestamps) >= 10:
+            retry = max(1, int(60 - (now - timestamps[0])))
+            raise HTTPException(429, detail='Limite raggiunto: massimo 10 esportazioni al minuto per IP.', headers={'Retry-After': str(retry)})
+        timestamps.append(now)
+
 
 
 class PublicReadinessRequest(BaseModel):
@@ -199,8 +234,12 @@ async def public_pqc_statistics():
 
 
 @router.post("/api/public/pqc-readiness")
-async def public_pqc_readiness(payload: PublicReadinessRequest):
+async def public_pqc_readiness(payload: PublicReadinessRequest, request: Request):
     global _QUEUED_SCANS
+
+    # Trust only the TCP peer address; never accept client-supplied forwarding headers.
+    client_ip = request.client.host if request.client else 'unknown'
+    await enforce_scan_rate_limit(client_ip)
 
     try:
         host, port = _parse_target(payload.target, payload.port)
