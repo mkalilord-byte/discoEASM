@@ -220,7 +220,7 @@ type PublicStatistics = {
   privacy: { stores_target_or_ip: boolean; uses_analytics_cookies: boolean; individual_scan_history: boolean };
 };
 
-function PublicStatisticsSection() {
+function PublicStatisticsSection({ language }: { language: Language }) {
   const [stats, setStats] = useState<PublicStatistics | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "unavailable">("loading");
 
@@ -248,7 +248,7 @@ function PublicStatisticsSection() {
   const maxDaily = Math.max(1, ...(stats?.daily.map(item => item.completed) ?? []));
   const totals = stats?.totals;
 
-  return <section className="public-statistics" id="statistics" aria-labelledby="statistics-title">
+  return localizeNode(<section className="public-statistics" id="statistics" aria-labelledby="statistics-title">
     <div className="statistics-heading">
       <div><div className="eyebrow">COMMUNITY & TRANSPARENCY</div><h2 id="statistics-title">I'mPQCready in numbers</h2>
         <p>Statistiche aggregate delle scansioni eseguite dal portale. Nessun dato relativo ai singoli target viene pubblicato.</p></div>
@@ -286,7 +286,7 @@ function PublicStatisticsSection() {
       </div>
       <p className="statistics-privacy">Privacy by design: nessun hostname o IP salvato, nessuna cronologia individuale, nessun cookie analytics. Le statistiche vengono aggiornate automaticamente ogni 5 minuti.</p>
     </>}
-  </section>;
+  </section>, language);
 }
 
 export function PqcApp() {
@@ -568,7 +568,7 @@ export function PqcApp() {
 </>}
 
 {page === "statistics" && <>
-    <PublicStatisticsSection />
+    <PublicStatisticsSection language={language} />
 </>}
 
 {!page && <>
