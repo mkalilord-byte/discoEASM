@@ -150,15 +150,7 @@ const translations: Record<string, string> = {
   "Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.":"Scan only systems you are authorized to test.",
   "COMMUNITY & TRANSPARENCY":"COMMUNITY & TRANSPARENCY",
   "I'mPQCready in numbers":"I'mPQCready in numbers",
-  "Dal momento in cui la raccolta è stata attivata":"Since data collection was enabled",
-  "Solo scansioni completate":"Completed scans only",
-  "Errori dopo l'avvio della scansione":"Errors after scan start",
-  "I conteggi includono esclusivamente assessment completati.":"Counts include completed assessments only.",
-  "Nessun dato giornaliero disponibile.":"No daily data available.",
   "Valutazione esterna, non certificazione della PKI aziendale. Non può attestare governance delle CA, HSM, processi di emissione/revoca, inventario interno o piano di migrazione. Un handshake ibrido non rende PQC una catena di certificati classica.":"External assessment, not a certification of the organization's PKI. It cannot attest to CA governance, HSMs, issuance/revocation processes, internal inventory or migration plans. A hybrid handshake does not make a classical certificate chain post-quantum.",
-  "cerchiamo evidenza di gruppi di key exchange TLS ibridi/PQC supportati dal runtime di test.":"we look for evidence of hybrid/PQC TLS key-exchange groups supported by the test runtime.",
-  "conoscere dove e perché usi la crittografia prima di scegliere algoritmi o date di sostituzione.":"understand where and why you use cryptography before choosing algorithms or replacement dates.",
-  "TLS 1.3 non significa automaticamente PQC-ready. Versione del protocollo, key exchange, firma del handshake e algoritmi dei certificati sono dimensioni distinte e vanno valutate separatamente.":"TLS 1.3 does not automatically mean PQC-ready. Protocol version, key exchange, handshake signature and certificate algorithms are distinct dimensions and must be assessed separately.",
   "il portale conserva contatori giornalieri di scansioni avviate, completate e non completate, distribuzione READY/NEAR/FAR e totali/durata delle scansioni completate. Non includono hostname, URL, IP, user-agent o cronologia per singolo utente.":"the portal stores daily counts of started, completed and uncompleted scans, READY/NEAR/FAR distribution, and totals/durations for completed scans. They do not include hostnames, URLs, IP addresses, user agents or per-user history.",
   ". Questa informativa dovrà essere aggiornata con i dati effettivi del titolare, i recapiti dedicati, i provider scelti, le basi giuridiche e gli eventuali trasferimenti prima del lancio pubblico. Non sostituisce una verifica legale GDPR.":". This notice must be updated with the controller's actual details, dedicated contact information, selected providers, legal bases and any transfers before public launch. It does not replace a GDPR legal review.",
   "I'm the creator of I'mPQCready, an independent project focused on Post-Quantum Cryptography readiness.":"I'm the creator of I'mPQCready, an independent project focused on post-quantum cryptography readiness.",
@@ -172,7 +164,7 @@ const translations: Record<string, string> = {
   "Organizations interested in infrastructure support, hosting credits or technical partnerships are welcome to get in touch. The project's assessment methodology, results and technical decisions remain independent of any sponsor.":"Organizations interested in infrastructure support, hosting credits or technical partnerships are welcome to get in touch. The project's assessment methodology, results and technical decisions remain independent of any sponsor.",
   "· Independent Post-Quantum Readiness Assessment · Scansioni da eseguire solo su sistemi per cui si dispone di autorizzazione.":"· Independent Post-Quantum Readiness Assessment · Scan only systems you are authorized to test.",
   "Home":"Home","Methodology":"Methodology","Knowledge":"Knowledge","Technical":"Technical","Privacy":"Privacy","Security":"Security","Statistics":"Statistics",
-  "SCANSIONE…":"SCANNING…","ANALIZZA →":"ANALYZE →","Esporta assessment":"Export assessment",
+  "SCANSIONE…":"SCANNING…","ANALIZZA →":"ANALYZE →",
   "Connect on LinkedIn ↗":"Connect on LinkedIn ↗","Found this useful?":"Found this useful?"
 };
 
